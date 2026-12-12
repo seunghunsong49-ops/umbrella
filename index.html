@@ -192,6 +192,12 @@ details.find[open] summary{margin-bottom:12px}
 .toast.bad{background:var(--bad)}
 .banner{background:var(--bad);color:#fff;font-weight:800;text-align:center;padding:10px 14px;border-radius:14px;margin-bottom:12px}
 
+/* 시작할 때 교표 3초 */
+#splash{position:fixed;inset:0;z-index:100;background:#fff;display:flex;align-items:center;justify-content:center;transition:opacity .45s ease}
+#splash img{width:min(56vmin,440px);height:auto;animation:splashIn .6s ease both}
+#splash.hide{opacity:0;pointer-events:none}
+@keyframes splashIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:none}}
+
 /* 화면 숫자 키패드 (아이패드 키보드 대신) */
 .kpf{caret-color:transparent;cursor:pointer;font-variant-numeric:tabular-nums;letter-spacing:.06em}
 .kpf.on{border-color:var(--blue);background:#fff;box-shadow:0 0 0 4px rgba(37,99,235,.18)}
@@ -257,6 +263,7 @@ details.find .kp button{height:62px}
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><img src="school-emblem-800.png" alt=""></div>
 <header class="appbar"><img src="school-emblem.png" alt="고려고등학교 교표"><span class="appname">양심우산</span><span class="clock" id="clock"></span></header>
 <div class="wrap">
 <div class="banner" id="banner" hidden></div>
@@ -1557,6 +1564,8 @@ $('#in_skip').onclick = () => { try { sessionStorage.setItem('yangsim-try', '1')
    시작
    ════════════════════════════════════════════════ */
 (function boot() {
+  // 시작 화면: 교표를 3초 보여 준 뒤 사라짐
+  setTimeout(() => { const sp = $('#splash'); if (!sp) return; sp.classList.add('hide'); setTimeout(() => sp.remove(), 500); }, 3000);
   $$('.ico').forEach(e => { e.innerHTML = ICON; });
   $$('[data-idf]').forEach(e => { e.outerHTML = idFieldsHTML(e.dataset.idf); });
   $$('.kp').forEach(e => { e.innerHTML = KP_HTML; });

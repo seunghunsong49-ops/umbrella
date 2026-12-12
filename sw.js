@@ -2,9 +2,9 @@
    앱 파일을 아이패드에 저장해 두고, WiFi가 없을 때도 저장본으로 연다.
    인터넷이 될 때는 뒤에서 새 버전을 받아 두었다가 다음에 열 때 쓴다.
    앱을 고쳐서 다시 올렸다면 아래 VERSION 숫자를 올려 주세요. */
-const VERSION = 'v7';
+const VERSION = 'v8';
 const CACHE = 'yangsim-ipad-' + VERSION;
-const FILES = ['./', './index.html', './privacy.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './icon-512-maskable.png', './school-emblem.png'];
+const FILES = ['./', './index.html', './privacy.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png', './icon-512-maskable.png', './school-emblem.png', './school-emblem-800.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
