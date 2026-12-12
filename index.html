@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="고려고 양심우산">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>고려고등학교 양심우산</title>
+<!--
+  고려고등학교 양심우산 대여 키오스크 · 아이패드/스토어 버전 (v2)
+  - 인터넷에 한 번 올린 뒤 Safari에서 '홈 화면에 추가'하면, 그다음부터는 WiFi 없이 열립니다.
+  - 기록은 이 아이패드의 홈 화면 앱 안에만 저장됩니다. (서버 없음)
+  - PC 버전과 백업 파일(.json)이 호환됩니다.
+-->
+<style>
+:root{
+  --school:#2c612b;--bar:76px;
+  --navy:#0d2440;--navy2:#173a63;--ink:#15233b;--muted:#64748b;--line:#e2e8f0;--soft:#f1f5f9;
+  --card:#fff;--yellow:#ffc531;--yellow-ink:#3b2b00;--blue:#2563eb;--ok:#16a34a;--warn:#d97706;--bad:#dc2626;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%}
+body{
+  font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,-apple-system,sans-serif;
+  color:var(--ink);background:var(--navy);
+  background:var(--school);-webkit-tap-highlight-color:transparent;word-break:keep-all;
+  touch-action:manipulation;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
+  -webkit-text-size-adjust:100%;
+}
+input{-webkit-user-select:text;user-select:text}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.wrap{max-width:800px;margin:0 auto;display:flex;flex-direction:column;
+  min-height:calc(100vh - var(--bar) - env(safe-area-inset-top));min-height:calc(100dvh - var(--bar) - env(safe-area-inset-top));
+  padding:18px max(18px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+/* 맨 위 흰 띠: 아이콘 + 양심우산 */
+.appbar{position:sticky;top:0;z-index:40;background:#fff;display:flex;align-items:center;gap:12px;
+  height:calc(var(--bar) + env(safe-area-inset-top));padding:env(safe-area-inset-top) max(18px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));
+  box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.appbar img{width:58px;height:58px;display:block}
+.appname{font-size:27px;font-weight:900;color:var(--school);letter-spacing:-.02em}
+.appbar .clock{margin-left:auto;color:var(--school);opacity:1;font-size:14px;line-height:1.35;text-align:right}
+.screen{display:none}
+.screen.on{display:flex;flex-direction:column;flex:1}
+
+.top{display:flex;align-items:center;justify-content:space-between;color:#fff;margin-bottom:16px;gap:12px}
+.brand{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:800;letter-spacing:-.02em}
+.ico{display:inline-flex;width:36px;height:36px;color:#fff}
+.bt{display:flex;flex-direction:column;line-height:1.1}
+.bt small{font-size:13px;font-weight:700;opacity:.75;letter-spacing:.02em}
+.foot .link{display:inline-block}
+.ico svg{width:100%;height:100%}
+.clock{font-size:15px;opacity:.85;text-align:right;line-height:1.35}
+
+.hero{background:var(--card);border-radius:28px;padding:26px 22px 22px;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.count-label{font-size:19px;color:var(--muted);font-weight:700}
+.count{font-size:112px;font-weight:900;line-height:1;letter-spacing:-.05em;margin:8px 0 6px;font-variant-numeric:tabular-nums}
+.count small{font-size:34px;font-weight:800;margin-left:6px;color:var(--muted);letter-spacing:0}
+.count.zero{color:var(--bad)}
+.count-sub{color:var(--muted);font-size:17px}
+.due-hint{display:inline-block;margin-top:12px;background:var(--soft);border-radius:999px;padding:8px 16px;font-size:15px;font-weight:700}
+
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}
+.big{border-radius:24px;padding:30px 14px;font-size:28px;font-weight:900;background:#fff;color:var(--ink);box-shadow:0 8px 24px rgba(0,0,0,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;transition:transform .08s}
+.big:active{transform:scale(.98)}
+.big .sub{font-size:15px;font-weight:700;color:var(--muted)}
+.big.primary{background:var(--yellow);color:var(--yellow-ink)}
+.big.primary .sub{color:#7a5d00}
+.big:disabled{opacity:.45}
+.minor{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.minor button{background:rgba(255,255,255,.12);color:#fff;border-radius:18px;padding:18px 10px;font-size:19px;font-weight:800;border:1px solid rgba(255,255,255,.2)}
+.foot{margin-top:auto;padding-top:22px;display:flex;justify-content:flex-end;align-items:center}
+.adminbtn{background:#fff;color:var(--school);font-weight:800;font-size:15px;border-radius:999px;padding:11px 22px;box-shadow:0 4px 14px rgba(0,0,0,.15)}
+.foot .link{color:rgba(255,255,255,.65);text-decoration:underline;padding:8px}
+
+.back{color:#fff;font-size:18px;font-weight:800;padding:8px 2px 12px;align-self:flex-start}
+.panel{background:var(--card);border-radius:24px;padding:24px 22px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.panel+.panel{margin-top:14px}
+.panel h2{margin:0 0 6px;font-size:27px;letter-spacing:-.02em}
+.panel .desc{margin:0 0 18px;color:var(--muted);font-size:17px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+label.f{display:block;margin-bottom:14px}
+label.f>span{display:block;font-size:14px;font-weight:800;color:var(--muted);margin-bottom:6px}
+label.chk{display:flex;align-items:center;gap:10px;font-weight:700;padding-top:22px}
+label.chk input{width:24px;height:24px}
+.inp{width:100%;border:2px solid var(--line);border-radius:14px;padding:14px;font-size:24px;background:var(--soft);outline:none;min-width:0}
+.inp:focus{border-color:var(--blue);background:#fff}
+.inp.sm{font-size:17px;padding:11px 12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;border-radius:16px;padding:18px 20px;font-size:21px;font-weight:900;background:var(--ink);color:#fff;width:100%}
+.btn.y{background:var(--yellow);color:var(--yellow-ink)}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.btn.red{background:var(--bad);color:#fff}
+.btn:disabled{opacity:.45}
+.msg{min-height:26px;margin:2px 0 12px;font-weight:800;font-size:17px;line-height:1.4}
+.msg.err{color:var(--bad)}
+.msg.ok{color:var(--ok)}
+.note{font-size:14px;color:var(--muted);margin:12px 0 0;line-height:1.55}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:10px;margin-bottom:16px}
+.u{aspect-ratio:1;border-radius:16px;font-size:26px;font-weight:900;background:var(--soft);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;flex-direction:column;line-height:1.1;font-variant-numeric:tabular-nums}
+.u small{font-size:12px;font-weight:800;margin-top:3px;opacity:.85}
+.u.s-in{background:#ecfdf3;border-color:#86efac;color:#166534}
+.u.s-out{background:#eff6ff;border-color:#93c5fd;color:#1e40af}
+.u.s-late{background:#fef2f2;border-color:#fca5a5;color:#991b1b}
+.u.s-lost{background:#fff7ed;border-color:#fdba74;color:#9a3412}
+.u.s-retired{opacity:.4}
+.u.sel{background:var(--yellow);border-color:#e0a800;color:var(--yellow-ink);transform:scale(1.04)}
+.u.check{background:var(--ok);border-color:var(--ok);color:#fff}
+.empty{padding:26px 10px;text-align:center;color:var(--muted);font-weight:700;background:var(--soft);border-radius:16px;margin-bottom:14px}
+
+.card{background:var(--soft);border-radius:18px;padding:18px;margin:4px 0 14px;font-size:17px;line-height:1.6}
+.card .t{font-size:22px;font-weight:900;margin-bottom:4px}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:8px 0 0}
+.card dt{color:var(--muted);font-weight:700}
+.card dd{margin:0;font-weight:800}
+.warnbox{background:#fef2f2;color:#991b1b;border-radius:14px;padding:12px 14px;font-weight:800;margin-top:10px}
+details.find{margin:0 0 14px;border:2px dashed var(--line);border-radius:16px;padding:12px 14px}
+details.find summary{font-weight:800;color:var(--muted);cursor:pointer}
+details.find[open] summary{margin-bottom:12px}
+
+#result{justify-content:center}
+.result{text-align:center;padding:34px 24px}
+.ricon{width:84px;height:84px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:900;color:#fff}
+.ricon.ok{background:var(--ok)}
+.ricon.warn{background:var(--warn)}
+.ricon.bad{background:var(--bad)}
+.rbody{font-size:19px;line-height:1.6;margin:6px 0 22px}
+.rbody p{margin:6px 0}
+.big-due{background:var(--soft);border-radius:18px;padding:14px;font-size:19px}
+.big-due b{font-size:30px}
+.small{font-size:15px;color:var(--muted)}
+
+/* 관리자 */
+.pill{background:rgba(255,255,255,.15);color:#fff;border-radius:999px;padding:10px 18px;font-weight:800;border:1px solid rgba(255,255,255,.25)}
+.admin{padding:18px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:-4px -4px 16px;padding:4px}
+.tab{white-space:nowrap;border-radius:12px;padding:10px 14px;font-weight:800;background:var(--soft);color:var(--muted);font-size:15px}
+.tab.on{background:var(--ink);color:#fff}
+.tab .cnt{font-style:normal;background:var(--bad);color:#fff;border-radius:999px;padding:1px 7px;font-size:12px;margin-left:2px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--soft);border-radius:14px;padding:10px;text-align:center}
+.stat b{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted);font-weight:700}
+.stat.bad b{color:var(--bad)}
+.stat.warn b{color:var(--warn)}
+.list{border-top:1px solid var(--line);margin-bottom:14px}
+.item{display:flex;align-items:center;gap:12px;padding:12px 2px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.item.late{background:linear-gradient(90deg,#fef2f2,transparent)}
+.unum{min-width:46px;height:46px;border-radius:12px;background:var(--soft);display:flex;align-items:center;justify-content:center;font-weight:900;font-size:19px}
+.item.late .unum{background:#fee2e2;color:#991b1b}
+.im{flex:1;min-width:180px}
+.im .t{font-weight:800}
+.im .s{font-size:14px;color:var(--muted);margin-top:2px}
+.ia{display:flex;gap:6px;flex-wrap:wrap}
+.sb{border-radius:10px;padding:9px 12px;font-weight:800;font-size:14px;background:var(--ink);color:#fff}
+.sb.ghost{background:var(--soft);color:var(--ink)}
+.sb.red{background:var(--bad);color:#fff}
+.sb.ghost.red{background:#fef2f2;color:var(--bad)}
+.tag{display:inline-block;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:800;background:#e0e7ff;color:#3730a3}
+.tag.bad{background:#fee2e2;color:#991b1b}
+.tag.warn{background:#fef3c7;color:#92400e}
+.sec{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+.sec:first-child{border-top:0;padding-top:0;margin-top:0}
+.sec h3{margin:0 0 10px;font-size:18px}
+.sec h3 small{color:var(--muted);font-weight:700}
+.btnrow{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0}
+.legend{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.lg{font-size:12px;font-weight:800;border-radius:8px;padding:3px 8px;border:2px solid}
+.lg.s-in{background:#ecfdf3;border-color:#86efac;color:#166534}
+.lg.s-out{background:#eff6ff;border-color:#93c5fd;color:#1e40af}
+.lg.s-late{background:#fef2f2;border-color:#fca5a5;color:#991b1b}
+.lg.s-lost{background:#fff7ed;border-color:#fdba74;color:#9a3412}
+.lg.s-retired{opacity:.5;border-color:var(--line)}
+.inv-head{background:#ecfdf3;color:#166534;border-radius:14px;padding:12px 14px;margin-bottom:12px;line-height:1.5}
+
+.modal{position:fixed;inset:0;background:rgba(5,15,30,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:50}
+.mbox{background:#fff;border-radius:22px;padding:22px;width:100%;max-width:460px;max-height:90vh;overflow:auto;box-shadow:0 30px 60px rgba(0,0,0,.35)}
+.mbox h3{margin:0 0 10px;font-size:21px}
+.mbox .mb{line-height:1.6;margin-bottom:16px}
+.mbtns{display:flex;gap:8px;flex-wrap:wrap}
+.mbtns .btn{flex:1;font-size:17px;padding:14px;min-width:110px}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;border-radius:14px;padding:14px 20px;font-weight:800;z-index:60;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:90vw;text-align:center}
+.toast.bad{background:var(--bad)}
+.banner{background:var(--bad);color:#fff;font-weight:800;text-align:center;padding:10px 14px;border-radius:14px;margin-bottom:12px}
+
+/* 화면 숫자 키패드 (아이패드 키보드 대신) */
+.kpf{caret-color:transparent;cursor:pointer;font-variant-numeric:tabular-nums;letter-spacing:.06em}
+.kpf.on{border-color:var(--blue);background:#fff;box-shadow:0 0 0 4px rgba(37,99,235,.18)}
+.fk{display:grid;grid-template-areas:"f" "k" "a";column-gap:24px}
+.fk>.fields{grid-area:f}
+.fk>.kp{grid-area:k}
+.fk>.act{grid-area:a}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:2px 0 16px}
+.kp button{height:70px;border-radius:16px;background:var(--soft);border:2px solid var(--line);font-size:32px;font-weight:800;font-variant-numeric:tabular-nums;transition:transform .05s}
+.kp button:active{background:#dbeafe;transform:scale(.96)}
+.kp .fn{font-size:26px;color:var(--muted)}
+.kp .go{background:var(--ink);color:#fff;border-color:var(--ink);font-size:22px}
+details.find .kp button{height:62px}
+.hakbun{font-size:30px;letter-spacing:.18em}
+.hint{font-weight:600;color:#94a3b8;margin-left:6px}
+.hb-preview{min-height:26px;margin:-6px 0 12px;font-weight:800;color:var(--blue);font-size:19px}
+.hb-preview.bad{color:var(--bad)}
+
+/* 설치 안내 */
+.steps{margin:0 0 6px;padding-left:24px;font-size:18px;line-height:1.7}
+.steps li{margin-bottom:8px}
+.steps b{background:#fff6d6;padding:0 4px;border-radius:4px}
+
+/* 홈 */
+.home-btns{display:flex;flex-direction:column}
+
+/* 아이패드 세로 화면: 홈이 화면을 채우게 */
+@media (orientation:portrait) and (min-height:1000px){
+  .home-main{flex:1;display:flex;flex-direction:column}
+  .home-main .hero{flex:1;display:flex;flex-direction:column;justify-content:center;max-height:620px}
+  .home-main .count{font-size:150px}
+  .home-btns .big{padding:52px 14px;font-size:32px}
+  .home-btns .minor button{padding:24px 10px;font-size:21px}
+}
+@media (max-width:560px){
+  .foot{font-size:12px}
+  .foot>span:last-child{white-space:nowrap}
+}
+
+/* 아이패드 가로 화면 */
+@media (orientation:landscape) and (min-width:960px){
+  .wrap{max-width:1180px}
+  .home-main{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;flex:1;max-height:640px}
+  .home-main .hero{display:flex;flex-direction:column;justify-content:center}
+  .home-main .count{font-size:150px}
+  .home-btns{gap:14px}
+  .home-btns .actions{grid-template-columns:1fr;margin-top:0;flex:1}
+  .home-btns .big{font-size:36px}
+  .home-btns .minor{margin-top:0}
+  .fk{grid-template-columns:1fr 330px;grid-template-areas:"f k" "a k";align-items:start}
+  .fk>.kp{margin-top:24px}
+  #register .panel,#borrow .panel,#mine .panel,#return .panel,#adminLogin .panel,#setup .panel,#install .panel{width:100%;max-width:1000px;align-self:center}
+  .back{margin-left:max(0px,calc((100% - 1000px)/2))}
+}
+
+@media (max-width:560px){
+  .count{font-size:88px}
+  .big{font-size:23px;padding:24px 10px}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .row2{grid-template-columns:1fr}
+  label.chk{padding-top:0}
+}
+</style>
+</head>
+<body>
+<header class="appbar"><img src="school-emblem.png" alt="고려고등학교 교표"><span class="appname">양심우산</span><span class="clock" id="clock"></span></header>
+<div class="wrap">
+<div class="banner" id="banner" hidden></div>
+
+<!-- ───────── 홈 화면 추가 안내 (Safari 탭에서 열었을 때) ───────── -->
+<section id="install" class="screen">
+  <div class="panel">
+    <h2>홈 화면에 추가해 주세요</h2>
+    <p class="desc">아이패드에서는 홈 화면 앱으로 열어야 WiFi 없이도 열리고, 기록이 안전하게 남아요.</p>
+    <ol class="steps">
+      <li>Safari의 <b>공유</b> 버튼(네모에 위쪽 화살표)을 누르세요. 안 보이면 주소창 옆 <b>···</b> 메뉴 안에 있어요.</li>
+      <li><b>홈 화면에 추가</b>를 누르세요. '웹 앱으로 열기'가 보이면 켜 둔 채로 추가하세요.</li>
+      <li>홈 화면에 생긴 <b>양심우산</b> 아이콘으로 여세요. <b>관리자 → 설정·백업</b>에서 '오프라인 사용: 준비됨'이 보이면 WiFi를 꺼도 돼요.</li>
+    </ol>
+    <p class="note">Safari 탭에서 입력한 기록은 홈 화면 앱으로 옮겨지지 않아요. 처음 설정은 꼭 홈 화면 앱에서 해 주세요.</p>
+    <div style="margin-top:18px"><button class="btn ghost" id="in_skip">그냥 여기서 써 보기 (테스트용)</button></div>
+  </div>
+</section>
+
+<!-- ───────── 최초 설정 ───────── -->
+<section id="setup" class="screen">
+  <div class="panel">
+    <h2>처음 설정</h2>
+    <p class="desc">관리하는 선생님(또는 담당 학생)이 한 번만 설정하면 됩니다.</p>
+    <div class="row2">
+      <label class="f"><span>우산 개수 (1번부터 번호 스티커)</span><input class="inp" id="su_n" inputmode="numeric" maxlength="3" value="20" autocomplete="off"></label>
+      <label class="f"><span>대여 기간 (며칠 뒤까지 반납)</span><input class="inp" id="su_days" inputmode="numeric" maxlength="2" value="1" autocomplete="off"></label>
+    </div>
+    <div class="row2">
+      <label class="f"><span>관리자 비밀번호 (4자 이상)</span><input class="inp" id="su_pw" type="password" autocomplete="new-password"></label>
+      <label class="f"><span>관리자 비밀번호 확인</span><input class="inp" id="su_pw2" type="password" autocomplete="new-password"></label>
+    </div>
+    <div class="msg" id="su_msg"></div>
+    <button class="btn y" id="su_go" data-enter>시작하기</button>
+    <p class="note">주말 제외, 연체 벌칙 같은 나머지 규칙은 나중에 <b>관리자 → 설정</b>에서 바꿀 수 있어요.</p>
+  </div>
+</section>
+
+<!-- ───────── 홈 ───────── -->
+<section id="home" class="screen">
+  <div class="home-main">
+    <div class="hero">
+      <div class="count-label">지금 빌릴 수 있는 우산</div>
+      <div class="count"><span id="h_count">0</span><small>개</small></div>
+      <div class="count-sub" id="h_sub"></div>
+      <div><span class="due-hint" id="h_due"></span></div>
+    </div>
+    <div class="home-btns">
+      <div class="actions">
+        <button class="big primary" id="h_borrow" data-go="borrow">우산 빌리기<span class="sub">학번 + 비밀번호</span></button>
+        <button class="big" data-go="return">우산 반납하기<span class="sub">우산 번호만 누르면 끝</span></button>
+      </div>
+      <div class="minor">
+        <button data-go="register">처음이에요 · 등록하기</button>
+        <button data-go="mine">내 대여 조회</button>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><button class="adminbtn" data-go="adminLogin">관리자</button></div>
+</section>
+
+<!-- ───────── 등록 ───────── -->
+<section id="register" class="screen">
+  <button class="back" data-go="home">← 처음으로</button>
+  <div class="panel" data-kpscope>
+    <h2>처음 등록하기</h2>
+    <p class="desc">한 번만 등록하면 다음부터는 학번과 비밀번호로 바로 빌릴 수 있어요.</p>
+    <div class="fk">
+      <div class="fields">
+        <div data-idf="rg"></div>
+        <label class="f"><span>이름 (누르면 한글 자판이 떠요)</span><input class="inp" id="rg_name" maxlength="20" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="next"></label>
+        <div class="row2">
+          <label class="f"><span>비밀번호 (숫자 4자리)</span><input class="inp kpf" id="rg_pin" type="password" maxlength="4" readonly inputmode="none" tabindex="-1" autocomplete="off"></label>
+          <label class="f"><span>비밀번호 확인</span><input class="inp kpf" id="rg_pin2" type="password" maxlength="4" readonly inputmode="none" tabindex="-1" autocomplete="off"></label>
+        </div>
+      </div>
+      <div class="kp"></div>
+      <div class="act">
+        <div class="msg" id="rg_msg"></div>
+        <button class="btn y" id="rg_go" data-enter>등록하기</button>
+        <p class="note">입력한 학년·반·번호·이름은 우산 대여·반납 관리에만 쓰이고, 이 기기에만 저장돼요. 비밀번호를 잊으면 관리 선생님께 초기화를 부탁하세요. <a href="privacy.html">개인정보 처리방침 보기</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 대여 ───────── -->
+<section id="borrow" class="screen">
+  <button class="back" data-go="home">← 처음으로</button>
+  <div class="panel" id="br_step1" data-kpscope>
+    <h2>우산 빌리기</h2>
+    <p class="desc">학번과 비밀번호를 입력하세요.</p>
+    <div class="fk">
+      <div class="fields">
+        <div data-idf="br"></div>
+        <label class="f"><span>비밀번호 (숫자 4자리)</span><input class="inp kpf" id="br_pin" type="password" maxlength="4" readonly inputmode="none" tabindex="-1" autocomplete="off"></label>
+      </div>
+      <div class="kp"></div>
+      <div class="act">
+        <div class="msg" id="br_msg"></div>
+        <button class="btn y" id="br_next" data-enter>다음</button>
+        <p class="note">아직 등록하지 않았다면 처음 화면의 <b>등록하기</b>를 먼저 해 주세요.</p>
+      </div>
+    </div>
+  </div>
+  <div class="panel" id="br_step2" hidden>
+    <h2 id="br_hello"></h2>
+    <p class="desc" id="br_due"></p>
+    <div class="grid" id="br_grid"></div>
+    <div class="msg" id="br_msg2"></div>
+    <button class="btn y" id="br_go" data-enter disabled>우산 번호를 골라 주세요</button>
+  </div>
+</section>
+
+<!-- ───────── 반납 ───────── -->
+<section id="return" class="screen">
+  <button class="back" data-go="home">← 처음으로</button>
+  <div class="panel">
+    <h2>우산 반납하기</h2>
+    <p class="desc">돌려놓을 우산에 붙은 <b>번호</b>를 누르세요.</p>
+    <div class="grid" id="rt_grid"></div>
+    <details class="find" id="rt_details" data-kpscope>
+      <summary>우산 번호가 안 보여요 (학번으로 찾기)</summary>
+      <div class="fk">
+        <div class="fields"><div data-idf="rt"></div></div>
+        <div class="kp"></div>
+        <div class="act"><button class="btn ghost" id="rt_find" data-enter>내가 빌린 우산 찾기</button></div>
+      </div>
+    </details>
+    <div id="rt_info"></div>
+    <div class="msg" id="rt_msg"></div>
+    <button class="btn y" id="rt_go" hidden>반납하기</button>
+  </div>
+</section>
+
+<!-- ───────── 내 조회 ───────── -->
+<section id="mine" class="screen">
+  <button class="back" data-go="home">← 처음으로</button>
+  <div class="panel" data-kpscope>
+    <h2>내 대여 조회</h2>
+    <p class="desc">반납 기한과 대여 제한 여부를 확인하고, 내 등록을 삭제할 수도 있어요.</p>
+    <div class="fk">
+      <div class="fields">
+        <div data-idf="mn"></div>
+        <label class="f"><span>비밀번호 (숫자 4자리)</span><input class="inp kpf" id="mn_pin" type="password" maxlength="4" readonly inputmode="none" tabindex="-1" autocomplete="off"></label>
+      </div>
+      <div class="kp"></div>
+      <div class="act">
+        <div class="msg" id="mn_msg"></div>
+        <button class="btn" id="mn_go" data-enter>조회하기</button>
+        <div id="mn_out" style="margin-top:14px"></div>
+        <p class="note"><a href="privacy.html">개인정보 처리방침 보기</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ───────── 결과 ───────── -->
+<section id="result" class="screen">
+  <div class="panel result">
+    <div class="ricon" id="r_icon"></div>
+    <h2 id="r_title"></h2>
+    <div class="rbody" id="r_body"></div>
+    <button class="btn" data-go="home">처음으로 <span id="r_count"></span></button>
+  </div>
+</section>
+
+<!-- ───────── 관리자 로그인 ───────── -->
+<section id="adminLogin" class="screen">
+  <button class="back" data-go="home">← 처음으로</button>
+  <div class="panel">
+    <h2>관리자</h2>
+    <label class="f"><span>관리자 비밀번호</span><input class="inp" id="al_pw" type="password" autocomplete="off"></label>
+    <div class="msg" id="al_msg"></div>
+    <button class="btn" id="al_go" data-enter>들어가기</button>
+  </div>
+</section>
+
+<!-- ───────── 관리자 ───────── -->
+<section id="admin" class="screen">
+  <div class="top">
+    <div class="brand">관리자</div>
+    <button class="pill" data-go="home">나가기</button>
+  </div>
+  <div class="panel admin">
+    <div class="tabs" id="adm_tabs"></div>
+    <div id="adm_body"></div>
+  </div>
+  <input type="file" id="imp_file" accept=".json,application/json" hidden>
+</section>
+
+</div>
+
+<div class="modal" id="modal" hidden><div class="mbox" role="dialog" aria-modal="true"><h3 id="m_title"></h3><div class="mb" id="m_body"></div><div class="mbtns" id="m_btns"></div></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+'use strict';
+/* ════════════════════════════════════════════════
+   기본 도구
+   ════════════════════════════════════════════════ */
+const ICON = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M6 30C6 16 18 6 32 6s26 10 26 24c-3-3-7.4-3-10.4 0c-3-3-7.4-3-10.4 0c-3-3-7.4-3-10.4 0c-3-3-7.4-3-10.4 0c-3-3-7.4-3-10.4 0z" fill="#ffc531"/><path d="M32 30v19a5 5 0 0 1-10 0" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const DAY = 86400000;
+const WK = '일월화수목금토';
+const LS_KEY = 'yangsim-umbrella-v1';
+class UserError extends Error {}
+const UE = m => new UserError(m);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const pad = n => String(n).padStart(2, '0');
+
+/* SHA-256 (보안 컨텍스트가 아니어도 동작하도록 직접 구현) */
+function sha256(msg) {
+  const bytes = new TextEncoder().encode(msg);
+  const K = [], H = [];
+  for (let n = 2, c = 0; c < 64; n++) {
+    let prime = true;
+    for (let d = 2; d * d <= n; d++) if (n % d === 0) { prime = false; break; }
+    if (!prime) continue;
+    if (c < 8) H[c] = (Math.pow(n, 1 / 2) % 1) * 4294967296 | 0;
+    K[c++] = (Math.pow(n, 1 / 3) % 1) * 4294967296 | 0;
+  }
+  const len = bytes.length, padded = new Uint8Array(((len + 9 + 63) >> 6) << 6);
+  padded.set(bytes); padded[len] = 0x80;
+  const dv = new DataView(padded.buffer), bits = len * 8;
+  dv.setUint32(padded.length - 4, bits >>> 0);
+  dv.setUint32(padded.length - 8, Math.floor(bits / 4294967296));
+  const W = new Int32Array(64);
+  for (let off = 0; off < padded.length; off += 64) {
+    for (let i = 0; i < 16; i++) W[i] = dv.getInt32(off + i * 4);
+    for (let i = 16; i < 64; i++) {
+      const a = W[i - 15], b = W[i - 2];
+      const s0 = ((a >>> 7) | (a << 25)) ^ ((a >>> 18) | (a << 14)) ^ (a >>> 3);
+      const s1 = ((b >>> 17) | (b << 15)) ^ ((b >>> 19) | (b << 13)) ^ (b >>> 10);
+      W[i] = (W[i - 16] + s0 + W[i - 7] + s1) | 0;
+    }
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+      const t1 = (h + S1 + ((e & f) ^ (~e & g)) + K[i] + W[i]) | 0;
+      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+      const t2 = (S0 + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+      h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+    }
+    H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+    H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+  }
+  return H.map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
+}
+const hashPin = (sid, pin) => sha256('yangsim|pin|' + sid + '|' + pin);
+const hashAdmin = pw => sha256('yangsim|admin|' + pw);
+
+/* ════════════════════════════════════════════════
+   날짜 계산
+   ════════════════════════════════════════════════ */
+const startOfDay = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const endOfDay = t => { const d = new Date(t); d.setHours(23, 59, 59, 999); return d.getTime(); };
+const addDays = (t, n) => { const d = new Date(t); d.setDate(d.getDate() + n); return d.getTime(); };
+const isWeekend = t => { const w = new Date(t).getDay(); return w === 0 || w === 6; };
+
+/** from 기준으로 days일(주말 제외 옵션) 뒤 그날 23:59:59 */
+function calcDue(from, days, skipWeekends) {
+  let t = startOfDay(from), left = days;
+  while (left > 0) {
+    t = addDays(t, 1);
+    if (skipWeekends && isWeekend(t)) continue;
+    left--;
+  }
+  return endOfDay(t);
+}
+/** 기한 다음 날부터 오늘까지 지난 날 수(주말 제외 옵션) */
+function overdueDays(dueAt, now, skipWeekends) {
+  if (now <= dueAt) return 0;
+  let n = 0;
+  const end = startOfDay(now);
+  for (let t = addDays(startOfDay(dueAt), 1); t <= end; t = addDays(t, 1)) {
+    if (!(skipWeekends && isWeekend(t))) n++;
+  }
+  return n;
+}
+const fmtD = t => { const d = new Date(t); return `${d.getMonth() + 1}/${d.getDate()}(${WK[d.getDay()]})`; };
+const fmtDT = t => { const d = new Date(t); return `${fmtD(t)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const fmtLong = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일(${WK[d.getDay()]})`; };
+const stamp = () => { const d = new Date(); return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`; };
+function dueTag(due, now) {
+  const n = Math.round((startOfDay(due) - startOfDay(now)) / DAY);
+  if (n <= 0) return '<span class="tag warn">오늘까지</span>';
+  return `<span class="tag">D-${n}</span>`;
+}
+const sidLabel = sid => { if (!sid) return '(삭제된 학생)'; const [g, c, n] = sid.split('-'); return `${g}학년 ${c}반 ${n}번`; };
+const maskName = n => !n ? '' : n.length <= 1 ? n : n.length === 2 ? n[0] + '*' : n[0] + '*'.repeat(n.length - 2) + n[n.length - 1];
+
+/* ════════════════════════════════════════════════
+   데이터
+   ════════════════════════════════════════════════ */
+const DEFAULT_SETTINGS = { adminHash: '', loanDays: 1, skipWeekends: true, penaltyPerDay: 2, maxBanDays: 14 };
+const STATUS_LABEL = { in: '보관', out: '대여', late: '연체', lost: '분실', retired: '폐기' };
+
+function newState() {
+  return { app: 'yangsim-umbrella', schema: 1, _rev: 0, createdAt: Date.now(), seq: 0,
+    settings: { ...DEFAULT_SETTINGS }, umbrellas: [], students: {}, loans: [], public: {} };
+}
+function normalize(st) {
+  st.settings = { ...DEFAULT_SETTINGS, ...(st.settings || {}) };
+  if (!Array.isArray(st.umbrellas)) st.umbrellas = [];
+  if (!st.students || typeof st.students !== 'object') st.students = {};
+  if (!Array.isArray(st.loans)) st.loans = [];
+  st.seq = Math.max(st.seq || 0, ...st.loans.map(l => l.id || 0), 0);
+  return st;
+}
+const isValidState = st => st && typeof st === 'object' && Array.isArray(st.umbrellas) && Array.isArray(st.loans)
+  && st.students && typeof st.students === 'object' && st.settings && typeof st.settings === 'object';
+function summary(st) {
+  const c = { total: 0, available: 0, out: 0, lost: 0 };
+  for (const u of st.umbrellas) {
+    if (u.status === 'retired') continue;
+    c.total++;
+    if (u.status === 'in') c.available++;
+    else if (u.status === 'out') c.out++;
+    else if (u.status === 'lost') c.lost++;
+  }
+  return c;
+}
+const activeLoans = st => st.loans.filter(l => !l.inAt);
+const activeLoan = (st, sid) => st.loans.find(l => l.sid === sid && !l.inAt);
+
+/* 저장소: 이 아이패드의 홈 화면 앱 안(localStorage). 서버 없음 */
+const Store = {
+  mode: 'local', mem: null,
+  init() {
+    try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); this.mode = 'local'; }
+    catch (e) { this.mode = 'memory'; }
+    return true;
+  },
+  async get() {
+    if (this.mode === 'memory') return { state: this.mem ? clone(this.mem) : null, version: this.mem ? this.mem._rev : 0 };
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return { state: null, version: 0 };
+    const st = JSON.parse(raw);
+    return { state: st, version: st._rev || 0 };
+  },
+  /** base 버전이 그대로일 때만 저장 (다른 기기와 겹치면 false) */
+  async put(st, base) {
+    const cur = await this.get();
+    if ((cur.version || 0) !== base) return false;
+    st._rev = base + 1;
+    if (this.mode === 'memory') { this.mem = clone(st); return true; }
+    try { localStorage.setItem(LS_KEY, JSON.stringify(st)); }
+    catch (e) { throw UE('저장 공간이 부족해요. 관리자 → 설정에서 백업한 뒤 새 학년도 초기화를 해 주세요.'); }
+    return true;
+  }
+};
+
+let S = null; // 화면 표시용 최신 상태
+async function reload() {
+  const { state } = await Store.get();
+  if (state) S = normalize(state);
+  return S;
+}
+/** 최신 데이터를 받아 fn으로 고친 뒤 저장 (충돌 시 자동 재시도) */
+async function transact(fn) {
+  for (let i = 0; i < 3; i++) {
+    const { state, version } = await Store.get();
+    if (!state) throw UE('데이터가 없어요. 처음 설정을 먼저 해 주세요.');
+    const draft = normalize(clone(state));
+    const result = fn(draft);
+    draft.public = { ...summary(draft), updatedAt: Date.now() };
+    if (await Store.put(draft, version)) { S = draft; return result; }
+  }
+  throw UE('다른 기기와 저장이 겹쳤어요. 다시 시도해 주세요.');
+}
+
+/* ════════════════════════════════════════════════
+   대여 규칙 (핵심 로직)
+   ════════════════════════════════════════════════ */
+const pinFails = {}; // 비밀번호 연속 실패 잠금 (기기 메모리)
+function verify(st, sid, pin) {
+  const f = pinFails[sid];
+  if (f && f.until > Date.now()) throw UE(`비밀번호를 여러 번 틀려서 ${Math.ceil((f.until - Date.now()) / 60000)}분 뒤에 다시 할 수 있어요.`);
+  const s = st.students[sid];
+  if (!s) throw UE(`${sidLabel(sid)}은(는) 아직 등록되지 않았어요. 처음 화면에서 등록해 주세요.`);
+  if (s.pinHash !== hashPin(sid, pin)) {
+    const g = pinFails[sid] || (pinFails[sid] = { n: 0, until: 0 });
+    g.n++;
+    if (g.n >= 5) { g.n = 0; g.until = Date.now() + 5 * 60000; throw UE('비밀번호를 5번 틀렸어요. 5분 뒤에 다시 해 주세요.'); }
+    throw UE(`비밀번호가 맞지 않아요. (${g.n}/5)`);
+  }
+  delete pinFails[sid];
+  return s;
+}
+function checkCanBorrow(st, sid) {
+  const now = Date.now(), s = st.students[sid], act = activeLoan(st, sid);
+  if (act) {
+    const od = overdueDays(act.dueAt, now, st.settings.skipWeekends);
+    throw UE(od > 0
+      ? `아직 반납하지 않은 ${act.umb}번 우산이 있어요 (${od}일 연체 중). 먼저 반납해 주세요.`
+      : `이미 ${act.umb}번 우산을 빌렸어요 (반납 기한 ${fmtLong(act.dueAt)}). 한 번에 1개만 빌릴 수 있어요.`);
+  }
+  if (s.banUntil && s.banUntil > now) throw UE(`연체 때문에 ${fmtLong(s.banUntil)}까지 대여가 제한되어 있어요.`);
+  if (!st.umbrellas.some(u => u.status === 'in')) throw UE('지금은 남은 우산이 없어요.');
+}
+function penaltyFor(st, od) {
+  return Math.min(od * st.settings.penaltyPerDay, st.settings.maxBanDays);
+}
+function doBorrow(st, sid, pin, no) {
+  const s = verify(st, sid, pin);
+  checkCanBorrow(st, sid);
+  const u = st.umbrellas.find(x => x.no === no);
+  if (!u || u.status !== 'in') throw UE('방금 다른 사람이 그 우산을 가져갔어요. 다른 번호를 골라 주세요.');
+  const now = Date.now();
+  const loan = { id: ++st.seq, sid, umb: no, outAt: now, dueAt: calcDue(now, st.settings.loanDays, st.settings.skipWeekends), inAt: 0 };
+  st.loans.push(loan);
+  u.status = 'out'; u.loanId = loan.id;
+  s.borrowCount = (s.borrowCount || 0) + 1;
+  return { loan, name: s.name };
+}
+function doReturn(st, no, { admin = false, waive = false, note = '' } = {}) {
+  const u = st.umbrellas.find(x => x.no === no);
+  if (!u || u.status !== 'out') throw UE(`${no}번 우산은 대여 중인 우산이 아니에요.`);
+  const loan = st.loans.find(l => l.id === u.loanId && !l.inAt);
+  const now = Date.now();
+  let od = 0, pen = 0, until = 0;
+  if (loan) {
+    od = overdueDays(loan.dueAt, now, st.settings.skipWeekends);
+    loan.inAt = now; loan.overdue = od;
+    const s = st.students[loan.sid];
+    if (od > 0 && !waive) {
+      pen = penaltyFor(st, od);
+      if (s) {
+        s.lateCount = (s.lateCount || 0) + 1;
+        if (pen > 0) { until = calcDue(now, pen, st.settings.skipWeekends); s.banUntil = Math.max(s.banUntil || 0, until); }
+      }
+    }
+    loan.penalty = pen;
+    if (waive && od > 0) loan.waived = true;
+    if (admin) loan.byAdmin = true;
+    if (note) loan.note = note;
+  }
+  u.status = 'in'; delete u.loanId;
+  return { loan, od, pen, until: until || 0 };
+}
+
+/* ════════════════════════════════════════════════
+   화면 공통
+   ════════════════════════════════════════════════ */
+let current = '', lastAct = Date.now(), lastRefresh = 0, adminOK = false;
+const flow = { borrow: null, ret: null, mine: null };
+
+/* 학번 5자리: 학년(1) + 반(2) + 번호(2). 예) 1학년 3반 5번 → 10305 */
+function idFieldsHTML(p) {
+  return `<label class="f"><span>학번 5자리 <small class="hint">예) 1학년 3반 5번 → 10305</small></span>`
+    + `<input class="inp kpf hakbun" id="${p}_id" maxlength="5" readonly inputmode="none" tabindex="-1" autocomplete="off"></label>`
+    + `<div class="hb-preview" id="${p}_pv"></div>`;
+}
+function parseHakbun(v) {
+  if (!/^\d{5}$/.test(v)) return null;
+  const g = +v[0], c = +v.slice(1, 3), n = +v.slice(3);
+  if (!(g >= 1 && g <= 6 && c >= 1 && c <= 30 && n >= 1 && n <= 60)) return null;
+  return { g, c, n, sid: `${g}-${c}-${n}` };
+}
+function hbPreview(input) {
+  const pv = $('#' + input.id.replace(/_id$/, '_pv')); if (!pv) return;
+  const v = input.value, id = parseHakbun(v);
+  pv.className = 'hb-preview' + (v.length === 5 && !id ? ' bad' : '');
+  pv.textContent = v.length < 5 ? '' : id ? `${id.g}학년 ${id.c}반 ${id.n}번` : '학번을 다시 확인해 주세요';
+}
+
+/* ─── 화면 숫자 키패드 ─── */
+const KP_HTML = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button type="button" data-k="${n}">${n}</button>`).join('')
+  + '<button type="button" class="fn" data-k="back" aria-label="한 글자 지우기">⌫</button><button type="button" data-k="0">0</button><button type="button" class="fn go" data-k="next">다음</button>';
+const kpInputs = scope => $$('input.inp', scope).filter(x => x.offsetParent !== null);
+const kpFields = scope => kpInputs(scope).filter(x => x.classList.contains('kpf'));
+function kpSetActive(scope, el) {
+  $$('.kpf.on', scope).forEach(x => x.classList.remove('on'));
+  scope._kpActive = el || null;
+  if (el) el.classList.add('on');
+  kpUpdateNext(scope);
+}
+function kpUpdateNext(scope) {
+  const btn = $('[data-k=next]', scope); if (!btn) return;
+  const ins = kpInputs(scope), f = scope._kpActive;
+  btn.textContent = f && ins.indexOf(f) === ins.length - 1 ? '확인' : '다음';
+}
+function kpReset(sel) {
+  $$(sel + ' [data-kpscope]').forEach(scope => kpSetActive(scope, kpFields(scope)[0]));
+}
+/** 다음 칸으로. 다음이 이름칸이면 아이패드 자판을 띄우고, 마지막 칸이면 주 버튼을 누른다 */
+function kpNext(scope, f, submit) {
+  const ins = kpInputs(scope), nx = ins[ins.indexOf(f) + 1];
+  if (nx && nx.classList.contains('kpf')) {
+    const ae = document.activeElement;
+    if (ae && ae.tagName === 'INPUT') ae.blur(); // 이름칸 자판 닫기
+    kpSetActive(scope, nx); return;
+  }
+  if (nx) { kpSetActive(scope, null); nx.focus(); return; }
+  if (submit) $('[data-enter]:not([hidden]):not(:disabled)', scope)?.click();
+}
+function kpPress(scope, k) {
+  const ae = document.activeElement;
+  if (ae && ae.tagName === 'INPUT' && !ae.classList.contains('kpf')) ae.blur();
+  const fields = kpFields(scope);
+  let f = scope._kpActive;
+  if (!f || !fields.includes(f)) { f = fields.find(x => !x.value) || fields[0]; if (!f) return; kpSetActive(scope, f); }
+  if (k === 'next') { kpNext(scope, f, true); return; }
+  if (k === 'back') {
+    if (!f.value) { const prev = fields[fields.indexOf(f) - 1]; if (prev) { kpSetActive(scope, prev); f = prev; } }
+    f.value = f.value.slice(0, -1);
+  } else {
+    if (f.value.length >= f.maxLength) {
+      const nx = fields[fields.indexOf(f) + 1];
+      if (!nx || nx.value) return;
+      kpSetActive(scope, nx); f = nx;
+    }
+    f.value += k;
+    const max = +f.dataset.max || 0;
+    if (f.value.length >= f.maxLength || (max && +f.value * 10 > max)) kpNext(scope, f, false);
+  }
+  if (f.classList.contains('hakbun')) hbPreview(f);
+  kpUpdateNext(scope);
+}
+
+/* ─── 파일 저장: 아이패드 공유 시트('파일에 저장') → 안 되면 다운로드 ─── */
+async function saveFile(name, text, type) {
+  let file = null;
+  try { file = new File([text], name, { type }); } catch (e) { /* 구형 브라우저 */ }
+  if (file && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); return 'shared'; }
+    catch (e) { if (e && e.name === 'AbortError') return 'cancel'; }
+  }
+  downloadFile(name, text, type);
+  return 'download';
+}
+function savedToast(r, what) {
+  if (r === 'shared') toast(`${what} 저장 완료`);
+  else if (r === 'download') toast(`${what}을(를) 다운로드했어요. 파일 앱 → 다운로드 폴더를 확인하세요.`);
+}
+function readId(p) {
+  const v = $('#' + p + '_id').value;
+  if (v.length < 5) throw UE('학번 5자리를 입력해 주세요. (예: 1학년 3반 5번 → 10305)');
+  const id = parseHakbun(v);
+  if (!id) throw UE('학번을 다시 확인해 주세요. (학년 1자리 + 반 2자리 + 번호 2자리)');
+  return id;
+}
+function readPin(id) {
+  const v = $('#' + id).value;
+  if (!/^\d{4}$/.test(v)) throw UE('비밀번호는 숫자 4자리예요.');
+  return v;
+}
+function setMsg(id, text, kind = 'err') { const el = $('#' + id); el.textContent = text; el.className = 'msg ' + (text ? kind : ''); }
+function showErr(id, e) {
+  if (e instanceof UserError) setMsg(id, e.message);
+  else { console.error(e); setMsg(id, '오류가 발생했어요: ' + e.message); }
+}
+async function busy(btn, fn) {
+  if (btn.dataset.busy) return;
+  btn.dataset.busy = '1'; btn.disabled = true;
+  try { return await fn(); } finally { delete btn.dataset.busy; btn.disabled = false; }
+}
+function clearInputs(sel) { $$(sel + ' input').forEach(i => { if (i.type === 'checkbox') return; i.value = ''; }); $$(sel + ' .msg').forEach(m => setMsg(m.id, '')); $$(sel + ' .hb-preview').forEach(e => { e.textContent = ''; }); }
+function focusFirst(sel) { const i = $$(sel + ' input').find(x => x.offsetParent !== null); if (i) setTimeout(() => i.focus(), 50); }
+
+let toastT;
+function toast(msg, kind = 'ok') {
+  const t = $('#toast'); t.textContent = msg; t.className = 'toast ' + kind; t.hidden = false;
+  clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200);
+}
+let modalResolve = null;
+function modal(title, html, buttons, focusSel) {
+  closeModal(null);
+  return new Promise(res => {
+    modalResolve = res;
+    $('#m_title').textContent = title; $('#m_body').innerHTML = html;
+    const box = $('#m_btns'); box.innerHTML = '';
+    for (const b of buttons) {
+      const el = document.createElement('button');
+      el.className = 'btn ' + (b.cls || ''); el.textContent = b.label;
+      el.onclick = () => closeModal(typeof b.value === 'function' ? b.value() : b.value);
+      box.appendChild(el);
+    }
+    $('#modal').hidden = false;
+    if (focusSel) setTimeout(() => $(focusSel)?.focus(), 50);
+  });
+}
+function closeModal(v) {
+  if (!modalResolve) return;
+  const r = modalResolve; modalResolve = null; $('#modal').hidden = true; r(v);
+}
+const confirmBox = (title, html, ok = '확인', cls = 'y') => modal(title, html, [{ label: '취소', value: false, cls: 'ghost' }, { label: ok, value: true, cls }]);
+const promptBox = (title, label, attrs = '') => modal(title,
+  `<label class="f"><span>${label}</span><input class="inp" id="m_in" ${attrs} autocomplete="off"></label>`,
+  [{ label: '취소', value: null, cls: 'ghost' }, { label: '확인', value: () => $('#m_in').value, cls: 'y' }], '#m_in');
+
+function result(kind, title, html) {
+  const ic = $('#r_icon'); ic.className = 'ricon ' + kind; ic.textContent = kind === 'ok' ? '✓' : kind === 'warn' ? '!' : '×';
+  $('#r_title').textContent = title; $('#r_body').innerHTML = html;
+  show('result');
+}
+function downloadFile(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type }));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+}
+const toCSV = rows => '﻿' + rows.map(r => r.map(v => { v = String(v ?? ''); return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\r\n');
+let offlineReady = false, persisted = false;
+const isStandalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+const modeText = () => Store.mode === 'memory' ? '임시 메모리 (앱을 닫으면 사라짐!)'
+  : (isStandalone() ? '이 기기 (앱 안)' : '이 브라우저 탭 (테스트용 · 홈 화면 앱과 따로 저장됨)')
+  + (persisted ? ' · 저장 보호 켜짐' : '');
+function setBanner(text) { const b = $('#banner'); b.textContent = text || ''; b.hidden = !text; }
+
+/* ════════════════════════════════════════════════
+   화면 전환
+   ════════════════════════════════════════════════ */
+const Screens = {
+  home() { adminOK = false; renderHome(); refreshHome(); },
+  register() { clearInputs('#register'); kpReset('#register'); },
+  borrow() {
+    clearInputs('#borrow'); flow.borrow = null;
+    $('#br_step1').hidden = false; $('#br_step2').hidden = true; kpReset('#borrow');
+  },
+  return() {
+    clearInputs('#return'); flow.ret = null;
+    $('#rt_details').open = false; $('#rt_info').innerHTML = ''; $('#rt_go').hidden = true;
+    renderReturnGrid(); reload().then(renderReturnGrid).catch(e => showErr('rt_msg', e));
+  },
+  mine() { clearInputs('#mine'); $('#mn_out').innerHTML = ''; flow.mine = null; kpReset('#mine'); },
+  adminLogin() { clearInputs('#adminLogin'); focusFirst('#adminLogin'); },
+  admin() { renderAdmin(); },
+  setup() { focusFirst('#setup'); }
+};
+function show(id) {
+  if (id === 'admin' && !adminOK) id = 'adminLogin';
+  closeModal(null);
+  if (document.activeElement) document.activeElement.blur();
+  $$('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  current = id; lastAct = Date.now();
+  Screens[id]?.();
+  window.scrollTo(0, 0);
+}
+
+/* ─── 홈 ─── */
+function renderHome() {
+  if (!S) return;
+  const c = summary(S);
+  $('#h_count').textContent = c.available;
+  $('#h_count').parentElement.classList.toggle('zero', c.available === 0);
+  $('#h_sub').textContent = c.available === 0 ? '지금은 남은 우산이 없어요' : `전체 ${c.total}개 중 · 대여 중 ${c.out}개`;
+  $('#h_due').textContent = `오늘 빌리면 ${fmtLong(calcDue(Date.now(), S.settings.loanDays, S.settings.skipWeekends))}까지 반납`;
+  $('#h_borrow').disabled = c.available === 0;
+}
+async function refreshHome() {
+  lastRefresh = Date.now();
+  try { await reload(); renderHome(); } catch (e) { /* 다음에 다시 */ }
+}
+function tickClock() {
+  const d = new Date();
+  $('#clock').innerHTML = `${fmtLong(d)}<br><b>${pad(d.getHours())}:${pad(d.getMinutes())}</b>`;
+}
+
+/* ─── 설정 ─── */
+async function doSetup() {
+  try {
+    const n = +$('#su_n').value, days = +$('#su_days').value, pw = $('#su_pw').value;
+    if (!(n >= 1 && n <= 500)) throw UE('우산 개수는 1~500 사이로 적어 주세요.');
+    if (!(days >= 0 && days <= 30) || $('#su_days').value === '') throw UE('대여 기간은 0~30일로 적어 주세요. (0 = 당일 반납)');
+    if (pw.length < 4) throw UE('관리자 비밀번호는 4자 이상이어야 해요.');
+    if (pw !== $('#su_pw2').value) throw UE('관리자 비밀번호 확인이 달라요.');
+    const st = newState();
+    st.settings.adminHash = hashAdmin(pw);
+    st.settings.loanDays = days;
+    for (let i = 1; i <= n; i++) st.umbrellas.push({ no: i, status: 'in' });
+    st.public = { ...summary(st), updatedAt: Date.now() };
+    const { version } = await Store.get();
+    if (!(await Store.put(st, version))) throw UE('저장하지 못했어요. 다시 시도해 주세요.');
+    S = st;
+    show('home');
+    toast('설정 완료! 우산에 1번부터 번호 스티커를 붙여 주세요.');
+  } catch (e) { showErr('su_msg', e); }
+}
+
+/* ─── 등록 ─── */
+async function doRegister() {
+  try {
+    const id = readId('rg');
+    const name = $('#rg_name').value.trim().replace(/\s+/g, ' ');
+    if (name.length < 2 || /[0-9<>{}\[\]\\\/]/.test(name)) throw UE('이름을 정확히 적어 주세요.');
+    const pin = readPin('rg_pin');
+    if (pin !== $('#rg_pin2').value) throw UE('비밀번호 확인이 달라요.');
+    if (/^(\d)\1{3}$/.test(pin) || pin === '1234') throw UE('너무 쉬운 비밀번호예요. 다른 숫자 4자리로 해 주세요.');
+    await transact(st => {
+      if (st.students[id.sid]) throw UE(`${sidLabel(id.sid)}은(는) 이미 등록되어 있어요. 비밀번호를 잊었다면 관리 선생님께 말씀해 주세요.`);
+      st.students[id.sid] = { grade: id.g, cls: id.c, num: id.n, name, pinHash: hashPin(id.sid, pin),
+        createdAt: Date.now(), borrowCount: 0, lateCount: 0, banUntil: 0 };
+    });
+    result('ok', '등록 완료!', `<p><b>${esc(name)}</b>님 (${sidLabel(id.sid)})</p><p>이제 <b>우산 빌리기</b>에서 학번과 비밀번호로 빌릴 수 있어요.</p>`);
+  } catch (e) { showErr('rg_msg', e); }
+}
+
+/* ─── 대여 ─── */
+async function borrowNext() {
+  try {
+    const id = readId('br'), pin = readPin('br_pin');
+    await reload();
+    const s = verify(S, id.sid, pin);
+    checkCanBorrow(S, id.sid);
+    flow.borrow = { sid: id.sid, pin, sel: 0 };
+    $('#br_step1').hidden = true; $('#br_step2').hidden = false;
+    $('#br_hello').textContent = `${s.name}님, 가져갈 우산 번호를 눌러 주세요`;
+    $('#br_due').innerHTML = `반납 기한: <b>${fmtLong(calcDue(Date.now(), S.settings.loanDays, S.settings.skipWeekends))}</b>까지`;
+    setMsg('br_msg2', '');
+    renderBorrowGrid();
+  } catch (e) { showErr('br_msg', e); }
+}
+function renderBorrowGrid() {
+  const f = flow.borrow; if (!f) return;
+  const avail = S.umbrellas.filter(u => u.status === 'in').sort((a, b) => a.no - b.no);
+  if (f.sel && !avail.some(u => u.no === f.sel)) f.sel = 0;
+  $('#br_grid').innerHTML = avail.length
+    ? avail.map(u => `<button class="u s-in${u.no === f.sel ? ' sel' : ''}" data-umb="${u.no}">${u.no}</button>`).join('')
+    : '<div class="empty" style="grid-column:1/-1">남은 우산이 없어요.</div>';
+  const go = $('#br_go');
+  go.disabled = !f.sel;
+  go.textContent = f.sel ? `${f.sel}번 우산 빌리기` : '우산 번호를 골라 주세요';
+}
+async function borrowGo() {
+  const f = flow.borrow; if (!f || !f.sel) return;
+  try {
+    const r = await transact(st => doBorrow(st, f.sid, f.pin, f.sel));
+    const st = S.settings;
+    const rule = st.penaltyPerDay > 0 && st.maxBanDays > 0 ? `<p class="small">기한을 넘기면 연체 1일당 ${st.penaltyPerDay}일씩(최대 ${st.maxBanDays}일) 대여가 제한돼요.</p>` : '';
+    result('ok', `${r.loan.umb}번 우산 대여 완료`,
+      `<p>${esc(r.name)}님, <b>${r.loan.umb}번</b> 우산을 가져가세요.</p>
+       <p class="big-due">반납 기한<br><b>${fmtLong(r.loan.dueAt)}</b>까지</p>${rule}`);
+  } catch (e) {
+    showErr('br_msg2', e);
+    try { await reload(); renderBorrowGrid(); } catch (_) { /* 무시 */ }
+  }
+}
+
+/* ─── 반납 ─── */
+function renderReturnGrid() {
+  if (!S) return;
+  const now = Date.now(), loanOf = new Map(activeLoans(S).map(l => [l.umb, l]));
+  const outs = S.umbrellas.filter(u => u.status === 'out').sort((a, b) => a.no - b.no);
+  $('#rt_grid').innerHTML = outs.length
+    ? outs.map(u => {
+      const l = loanOf.get(u.no), late = l && overdueDays(l.dueAt, now, S.settings.skipWeekends) > 0;
+      const sel = flow.ret && flow.ret.no === u.no;
+      return `<button class="u ${late ? 's-late' : 's-out'}${sel ? ' sel' : ''}" data-umb="${u.no}">${u.no}</button>`;
+    }).join('')
+    : '<div class="empty" style="grid-column:1/-1">지금 빌려 간 우산이 없어요.</div>';
+}
+function selectReturn(no) {
+  const now = Date.now(), sk = S.settings.skipWeekends;
+  const u = S.umbrellas.find(x => x.no === no);
+  if (!u || u.status !== 'out') { setMsg('rt_msg', `${no}번 우산은 빌려 간 기록이 없어요.`); return; }
+  const l = S.loans.find(x => x.id === u.loanId && !x.inAt);
+  flow.ret = { no };
+  setMsg('rt_msg', '');
+  let html = `<div class="card"><div class="t">${no}번 우산</div>`;
+  if (l) {
+    const s = S.students[l.sid], od = overdueDays(l.dueAt, now, sk);
+    html += `<div>${sidLabel(l.sid)} ${esc(maskName(s ? s.name : ''))}</div>
+      <dl><dt>빌린 날</dt><dd>${fmtD(l.outAt)}</dd><dt>반납 기한</dt><dd>${fmtLong(l.dueAt)}</dd></dl>`;
+    if (od > 0) {
+      const pen = penaltyFor(S, od);
+      html += `<div class="warnbox">기한이 ${od}일 지났어요.${pen > 0 ? ` 반납하면 ${fmtLong(calcDue(now, pen, sk))}까지(${pen}일) 대여가 제한돼요.` : ''}</div>`;
+    }
+  }
+  html += '</div>';
+  $('#rt_info').innerHTML = html;
+  const go = $('#rt_go'); go.hidden = false; go.textContent = `${no}번 우산 반납하기`;
+  renderReturnGrid();
+  go.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+async function returnFind() {
+  try {
+    const id = readId('rt');
+    await reload();
+    const l = activeLoan(S, id.sid);
+    if (!l) throw UE(`${sidLabel(id.sid)} 학생이 빌린 우산이 없어요.`);
+    selectReturn(l.umb);
+  } catch (e) { showErr('rt_msg', e); }
+}
+async function returnGo() {
+  if (!flow.ret) return;
+  try {
+    const r = await transact(st => doReturn(st, flow.ret.no));
+    if (r.pen > 0) {
+      result('warn', '반납 완료 (연체)', `<p><b>${flow.ret.no}번</b> 우산이 반납되었어요.</p>
+        <p class="big-due">${r.od}일 연체로<br><b>${fmtLong(r.until)}</b>까지 대여 제한</p>
+        <p class="small">다음에는 기한 안에 돌려주세요!</p>`);
+    } else {
+      result('ok', '반납 완료! 고마워요', `<p><b>${flow.ret.no}번</b> 우산이 반납되었어요.</p>
+        <p class="small">다음 사람을 위해 우산을 접어서 꽂아 주세요.</p>`);
+    }
+  } catch (e) {
+    showErr('rt_msg', e);
+    try { await reload(); renderReturnGrid(); } catch (_) { /* 무시 */ }
+  }
+}
+
+/* ─── 내 조회 ─── */
+async function mineGo() {
+  try {
+    const id = readId('mn'), pin = readPin('mn_pin');
+    await reload();
+    const s = verify(S, id.sid, pin), now = Date.now(), sk = S.settings.skipWeekends;
+    const l = activeLoan(S, id.sid);
+    let loanTxt = '없음';
+    if (l) {
+      const od = overdueDays(l.dueAt, now, sk);
+      loanTxt = `${l.umb}번 우산 · ${fmtLong(l.dueAt)}까지 ${od > 0 ? `<span class="tag bad">${od}일 연체 중</span>` : dueTag(l.dueAt, now)}`;
+    }
+    const ban = s.banUntil > now ? `<span class="tag bad">${fmtLong(s.banUntil)}까지 제한</span>` : '없음';
+    setMsg('mn_msg', '');
+    $('#mn_out').innerHTML = `<div class="card"><div class="t">${esc(s.name)}</div><div>${sidLabel(id.sid)}</div>
+      <dl><dt>빌린 우산</dt><dd>${loanTxt}</dd><dt>대여 제한</dt><dd>${ban}</dd>
+      <dt>지금까지</dt><dd>${s.borrowCount || 0}번 빌림 · 연체 ${s.lateCount || 0}번</dd></dl>
+      <div class="btnrow" style="margin-top:12px"><button class="sb ghost red" id="mn_del">내 등록 삭제</button></div></div>`;
+    flow.mine = { sid: id.sid, pin };
+    $('#mn_pin').value = '';
+  } catch (e) { showErr('mn_msg', e); $('#mn_out').innerHTML = ''; flow.mine = null; }
+}
+/** 학생 본인이 등록 정보를 지운다 (대여 중이거나 대여 제한 중이면 불가) */
+async function mineDelete() {
+  const f = flow.mine; if (!f) return;
+  const ok = await confirmBox('내 등록 삭제',
+    `${sidLabel(f.sid)}의 이름과 비밀번호를 지우고, 지난 대여 기록에서도 학번을 지워요.<br><br>다시 쓰려면 처음부터 다시 등록해야 해요.`, '삭제', 'red');
+  if (!ok) return;
+  try {
+    await transact(st => {
+      const s = verify(st, f.sid, f.pin);
+      if (activeLoan(st, f.sid)) throw UE('아직 반납하지 않은 우산이 있어요. 반납한 뒤에 삭제할 수 있어요.');
+      if (s.banUntil > Date.now()) throw UE(`대여 제한이 끝난 뒤(${fmtLong(s.banUntil)} 이후)에 삭제할 수 있어요.`);
+      delete st.students[f.sid];
+      for (const l of st.loans) if (l.sid === f.sid) { l.sid = ''; l.anon = true; }
+    });
+    flow.mine = null;
+    result('ok', '등록을 삭제했어요', '<p>이름, 비밀번호, 대여 기록 속 학번을 이 기기에서 모두 지웠어요.</p>');
+  } catch (e) { showErr('mn_msg', e); }
+}
+
+/* ─── 관리자 로그인 ─── */
+let adminFail = { n: 0, until: 0 };
+async function adminLogin() {
+  try {
+    if (adminFail.until > Date.now()) throw UE('잠시 후 다시 시도해 주세요.');
+    await reload();
+    if (hashAdmin($('#al_pw').value) !== S.settings.adminHash) {
+      if (++adminFail.n >= 5) { adminFail = { n: 0, until: Date.now() + 60000 }; }
+      throw UE('비밀번호가 맞지 않아요.');
+    }
+    adminFail = { n: 0, until: 0 };
+    adminOK = true; adminTab = 'loans'; invMode = false;
+    show('admin');
+  } catch (e) { showErr('al_msg', e); }
+}
+
+/* ════════════════════════════════════════════════
+   관리자 화면
+   ════════════════════════════════════════════════ */
+let adminTab = 'loans', stuQuery = '', invMode = false, invSet = new Set();
+const TABS = [['loans', '대여 중'], ['late', '연체·제한'], ['students', '학생'], ['umbrellas', '우산·재고'], ['history', '기록'], ['settings', '설정·백업']];
+const empty = t => `<div class="empty">${t}</div>`;
+const stat = (label, v, cls = '') => `<div class="stat ${cls}"><b>${v}</b><span>${label}</span></div>`;
+const stuName = sid => { if (!sid) return '(삭제된 학생)'; const s = S.students[sid]; return `${sidLabel(sid)} ${s ? esc(s.name) : '(삭제된 학생)'}`; };
+const isLate = (l, now) => overdueDays(l.dueAt, now, S.settings.skipWeekends) > 0;
+
+function renderAdmin() {
+  const now = Date.now(), lateN = activeLoans(S).filter(l => isLate(l, now)).length;
+  $('#adm_tabs').innerHTML = TABS.map(([k, l]) =>
+    `<button class="tab${k === adminTab ? ' on' : ''}" data-tab="${k}">${l}${k === 'late' && lateN ? ` <i class="cnt">${lateN}</i>` : ''}</button>`).join('');
+  $('#adm_body').innerHTML = AV[adminTab]();
+  if (adminTab === 'students') renderStuList();
+}
+function loanRow(l, now, actions) {
+  const od = overdueDays(l.dueAt, now, S.settings.skipWeekends);
+  return `<div class="item${od ? ' late' : ''}"><div class="unum">${l.umb}</div>
+    <div class="im"><div class="t">${stuName(l.sid)}</div>
+    <div class="s">대여 ${fmtDT(l.outAt)} · 기한 ${fmtD(l.dueAt)} ${od ? `<span class="tag bad">${od}일 연체</span>` : dueTag(l.dueAt, now)}</div></div>
+    ${actions ? `<div class="ia"><button class="sb" data-act="ret" data-umb="${l.umb}">반납 처리</button><button class="sb ghost" data-act="ext" data-id="${l.id}">기한 +1일</button></div>` : ''}</div>`;
+}
+
+const AV = {
+  loans() {
+    const now = Date.now(), list = activeLoans(S).sort((a, b) => a.dueAt - b.dueAt), c = summary(S);
+    const h = `<div class="stats">${stat('남은 우산', c.available)}${stat('대여 중', c.out)}${stat('연체', list.filter(l => isLate(l, now)).length, 'bad')}${stat('분실', c.lost, 'warn')}</div>`;
+    return h + (list.length ? `<div class="list">${list.map(l => loanRow(l, now, true)).join('')}</div>` : empty('지금 대여 중인 우산이 없어요.'));
+  },
+  late() {
+    const now = Date.now(), st = S.settings;
+    const lateL = activeLoans(S).filter(l => isLate(l, now)).sort((a, b) => a.dueAt - b.dueAt);
+    const banned = Object.entries(S.students).filter(([, s]) => s.banUntil > now).sort((a, b) => a[1].banUntil - b[1].banUntil);
+    return `<div class="sec"><h3>아직 반납 안 한 연체자 <small>${lateL.length}명</small></h3>
+      ${lateL.length ? `<div class="list">${lateL.map(l => loanRow(l, now, true)).join('')}</div>` : empty('연체 중인 학생이 없어요.')}
+      <div class="btnrow"><button class="sb ghost" data-act="csvLate">연체자 명단 CSV 저장 (담임 선생님 전달용)</button></div></div>
+      <div class="sec"><h3>대여 제한 중 <small>${banned.length}명</small></h3>
+      ${banned.length ? `<div class="list">${banned.map(([sid, s]) => `<div class="item"><div class="im"><div class="t">${sidLabel(sid)} ${esc(s.name)}</div>
+        <div class="s">${fmtLong(s.banUntil)}까지 제한</div></div><div class="ia"><button class="sb ghost" data-act="unban" data-sid="${sid}">제한 해제</button></div></div>`).join('')}</div>`
+        : empty('대여 제한 중인 학생이 없어요.')}</div>
+      <p class="note">현재 규칙: 대여 ${st.loanDays}일 · 연체 1일당 ${st.penaltyPerDay}일 제한 (최대 ${st.maxBanDays}일)${st.skipWeekends ? ' · 주말 제외' : ''}. 설정 탭에서 바꿀 수 있어요.</p>`;
+  },
+  students() {
+    return `<input class="inp sm" id="stu_q" placeholder="이름 또는 학번 검색 (예: 홍길동, 1-3, 1 3 5)" value="${esc(stuQuery)}" autocomplete="off"><div id="stu_list"></div>`;
+  },
+  umbrellas() {
+    if (invMode) return invView();
+    const now = Date.now(), c = summary(S), loanOf = new Map(activeLoans(S).map(l => [l.umb, l]));
+    const tiles = S.umbrellas.slice().sort((a, b) => a.no - b.no).map(u => {
+      let k = u.status; const l = loanOf.get(u.no);
+      if (k === 'out' && l && isLate(l, now)) k = 'late';
+      return `<button class="u s-${k}" data-act="umb" data-umb="${u.no}">${u.no}<small>${STATUS_LABEL[k]}</small></button>`;
+    }).join('');
+    return `<div class="stats">${stat('보관 중', c.available)}${stat('대여 중', c.out)}${stat('분실', c.lost, 'warn')}${stat('전체', c.total)}</div>
+      <div class="legend">${['in', 'out', 'late', 'lost', 'retired'].map(k => `<span class="lg s-${k}">${STATUS_LABEL[k]}</span>`).join('')}</div>
+      <div class="grid">${tiles || ''}</div>
+      <div class="btnrow"><button class="sb" data-act="inv">재고 조사 시작</button><button class="sb ghost" data-act="addUmb">우산 추가</button></div>
+      <p class="note">우산을 누르면 상태(보관·분실·폐기)를 바꿀 수 있어요.<br><b>재고 조사</b>: 우산꽂이에 실제로 있는 우산만 눌러 체크하면, 기록과 다른 우산(반납한 척 / 몰래 반납 / 분실)을 찾아 줘요.</p>`;
+  },
+  history() {
+    const list = S.loans.slice().sort((a, b) => b.outAt - a.outAt).slice(0, 100);
+    return `<div class="btnrow" style="margin-bottom:12px"><button class="sb" data-act="csvLoans">전체 대여 기록 CSV</button><button class="sb ghost" data-act="csvStu">학생 명단 CSV</button></div>
+      ${list.length ? `<div class="list">${list.map(l => `<div class="item${!l.inAt && isLate(l, Date.now()) ? ' late' : ''}"><div class="unum">${l.umb}</div><div class="im"><div class="t">${stuName(l.sid)}</div>
+        <div class="s">${fmtDT(l.outAt)} 대여 → ${l.inAt ? fmtDT(l.inAt) + ' 반납' : '<b>대여 중</b>'}${l.overdue ? ` · <span class="tag bad">${l.overdue}일 연체</span>` : ''}${l.penalty ? ` · 제한 ${l.penalty}일` : ''}${l.waived ? ' · 벌칙 면제' : ''}${l.note ? ' · ' + esc(l.note) : ''}</div></div></div>`).join('')}</div>`
+        : empty('아직 기록이 없어요.')}
+      <p class="note">최근 100건만 보여요. 전체 기록은 CSV로 저장해 엑셀에서 볼 수 있어요.</p>`;
+  },
+  settings() {
+    const st = S.settings;
+    return `<div class="sec"><h3>대여 규칙</h3>
+      <div class="row2"><label class="f"><span>대여 기간 (일 · 0 = 당일 반납)</span><input class="inp sm" id="set_days" inputmode="numeric" maxlength="2" value="${st.loanDays}"></label>
+      <label class="f chk"><input type="checkbox" id="set_wk" ${st.skipWeekends ? 'checked' : ''}><span style="margin:0;color:var(--ink)">주말(토·일)은 날짜 계산에서 빼기</span></label></div>
+      <div class="row2"><label class="f"><span>연체 1일당 대여 제한 (일)</span><input class="inp sm" id="set_ppd" inputmode="numeric" maxlength="2" value="${st.penaltyPerDay}"></label>
+      <label class="f"><span>최대 대여 제한 (일)</span><input class="inp sm" id="set_max" inputmode="numeric" maxlength="3" value="${st.maxBanDays}"></label></div>
+      <p class="note" style="margin:0 0 10px">예) 대여 1일 · 주말 제외 · 연체 1일당 2일이면: 금요일에 빌린 우산은 월요일까지 반납, 화요일에 반납하면 목요일까지 대여 제한. 제한을 0으로 두면 벌칙이 없어요.</p>
+      <button class="sb" data-act="saveSet">규칙 저장</button></div>
+      <div class="sec"><h3>관리자 비밀번호 변경</h3>
+      <div class="row3"><label class="f"><span>현재</span><input class="inp sm" id="pw_cur" type="password" autocomplete="off"></label>
+      <label class="f"><span>새 비밀번호</span><input class="inp sm" id="pw_new" type="password" autocomplete="new-password"></label>
+      <label class="f"><span>새 비밀번호 확인</span><input class="inp sm" id="pw_new2" type="password" autocomplete="new-password"></label></div>
+      <button class="sb" data-act="savePw">비밀번호 변경</button></div>
+      <div class="sec"><h3>데이터 백업</h3><p class="note" style="margin:0 0 10px">저장 위치: <b>${modeText()}</b></p>
+      <div class="btnrow"><button class="sb" data-act="backup">백업 파일 저장</button><button class="sb ghost" data-act="restore">백업 불러오기</button><a class="sb ghost" style="text-decoration:none" href="privacy.html">개인정보 처리방침</a></div>
+      <p class="note">홈 화면의 양심우산 아이콘을 지우거나 Safari 방문 기록·웹사이트 데이터를 지우면 기록이 사라질 수 있어요. 일주일에 한 번은 백업 파일을 <b>파일 앱이나 클라우드(iCloud Drive·Google Drive 등)</b>에 저장해 두세요. PC 버전과 백업 파일이 서로 호환돼요.</p>
+      <p class="note">오프라인 사용: <b>${offlineReady ? '준비됨 (WiFi 없이 열림)' : '아직 준비 안 됨 — 인터넷에 연결된 상태로 한 번 열어 주세요'}</b></p></div>
+      <div class="sec"><h3>초기화</h3>
+      <div class="btnrow"><button class="sb ghost red" data-act="newYear">새 학년도 시작 (학생·기록만 지우기)</button><button class="sb red" data-act="wipe">전체 초기화</button></div>
+      <p class="note">초기화하기 전에 백업 파일부터 저장하게 돼요.</p></div>`;
+  }
+};
+
+function renderStuList() {
+  const box = $('#stu_list'); if (!box) return;
+  const q = stuQuery.trim(), now = Date.now();
+  let arr = Object.entries(S.students);
+  if (q) {
+    const parts = q.split(/[\s\-.,/학년반번]+/).filter(Boolean);
+    if (parts.length && parts.every(p => /^\d+$/.test(p))) {
+      arr = arr.filter(([, s]) => s.grade === +parts[0] && (parts[1] == null || s.cls === +parts[1]) && (parts[2] == null || s.num === +parts[2]));
+    } else arr = arr.filter(([, s]) => s.name.includes(q));
+  }
+  arr.sort((a, b) => a[1].grade - b[1].grade || a[1].cls - b[1].cls || a[1].num - b[1].num);
+  const total = arr.length; arr = arr.slice(0, 150);
+  box.innerHTML = `<p class="note" style="margin:10px 0">등록 학생 ${Object.keys(S.students).length}명${q ? ` · 검색 결과 ${total}명` : ''}${total > 150 ? ' (150명까지 표시)' : ''}</p>` +
+    (arr.length ? `<div class="list">${arr.map(([sid, s]) => {
+      const a = activeLoan(S, sid);
+      return `<div class="item"><div class="im"><div class="t">${sidLabel(sid)} ${esc(s.name)}</div>
+        <div class="s">대여 ${s.borrowCount || 0}회 · 연체 ${s.lateCount || 0}회${a ? ` · <span class="tag">${a.umb}번 대여 중</span>` : ''}${s.banUntil > now ? ` · <span class="tag bad">~${fmtD(s.banUntil)} 제한</span>` : ''}</div></div>
+        <div class="ia"><button class="sb ghost" data-act="pin" data-sid="${sid}">비밀번호 초기화</button><button class="sb ghost red" data-act="del" data-sid="${sid}">삭제</button></div></div>`;
+    }).join('')}</div>` : empty('학생이 없어요.'));
+}
+function invView() {
+  const list = S.umbrellas.filter(u => u.status !== 'retired').sort((a, b) => a.no - b.no);
+  return `<div class="inv-head"><b>재고 조사 중</b> — 지금 우산꽂이에 <u>실제로 있는</u> 우산 번호를 모두 눌러 주세요. (<b id="inv_n">${invSet.size}</b>개 체크됨)</div>
+    <div class="grid">${list.map(u => `<button class="u${invSet.has(u.no) ? ' check' : ''}" data-act="invTog" data-umb="${u.no}">${u.no}</button>`).join('')}</div>
+    <div class="btnrow"><button class="sb" data-act="invDone">조사 완료</button><button class="sb ghost" data-act="invCancel">취소</button></div>`;
+}
+/** 반드시 버튼을 누른 그 순간에 불러야 공유 시트가 뜬다 */
+function backupNow(tag = '') {
+  return saveFile(`양심우산-백업${tag}-${stamp()}.json`, JSON.stringify(S), 'application/json');
+}
+/** 지우기 전에 백업부터: 버튼을 누르는 순간 공유 시트를 띄운다 */
+const backupFirst = (title, html, tag) => modal(title,
+  html + '<br><br>먼저 백업 파일을 저장해요. 저장 창이 뜨면 <b>\'파일에 저장\'</b>을 고르세요.',
+  [{ label: '취소', value: false, cls: 'ghost' }, { label: '백업하고 계속', value: () => { backupNow(tag); return true; }, cls: 'y' }]);
+
+/* 관리자 버튼 동작 */
+const AA = {
+  async ret(t) {
+    const no = +t.dataset.umb, u = S.umbrellas.find(x => x.no === no);
+    const l = u && S.loans.find(x => x.id === u.loanId && !x.inAt);
+    const od = l ? overdueDays(l.dueAt, Date.now(), S.settings.skipWeekends) : 0;
+    let waive = false;
+    if (od > 0) {
+      const pen = penaltyFor(S, od);
+      const v = await modal(`${no}번 우산 반납 처리`, `${l ? stuName(l.sid) : ''}<br>${od}일 연체 상태예요.`,
+        [{ label: '취소', value: null, cls: 'ghost' }, { label: '벌칙 없이 반납', value: 'waive', cls: 'ghost' }, { label: `반납 (${pen}일 제한)`, value: 'normal', cls: 'y' }]);
+      if (!v) return; waive = v === 'waive';
+    } else if (!(await confirmBox(`${no}번 우산 반납 처리`, `${l ? stuName(l.sid) : ''}<br>반납된 것으로 처리할까요?`))) return;
+    await transact(st => doReturn(st, no, { admin: true, waive }));
+    toast(`${no}번 우산 반납 처리했어요.`); renderAdmin();
+  },
+  async ext(t) {
+    const id = +t.dataset.id;
+    await transact(st => {
+      const l = st.loans.find(x => x.id === id && !x.inAt);
+      if (!l) throw UE('이미 반납된 기록이에요.');
+      l.dueAt = calcDue(l.dueAt, 1, st.settings.skipWeekends);
+    });
+    toast('기한을 하루 늘렸어요.'); renderAdmin();
+  },
+  async unban(t) {
+    const sid = t.dataset.sid;
+    if (!(await confirmBox('대여 제한 해제', `${stuName(sid)}<br>대여 제한을 지금 풀까요?`))) return;
+    await transact(st => { if (st.students[sid]) st.students[sid].banUntil = 0; });
+    toast('제한을 해제했어요.'); renderAdmin();
+  },
+  async pin(t) {
+    const sid = t.dataset.sid;
+    const v = await promptBox('비밀번호 초기화', `${stuName(sid)}의 새 비밀번호 (숫자 4자리)`, 'inputmode="numeric" maxlength="4"');
+    if (v == null) return;
+    if (!/^\d{4}$/.test(v)) throw UE('숫자 4자리로 입력해 주세요.');
+    await transact(st => { const s = st.students[sid]; if (!s) throw UE('학생을 찾을 수 없어요.'); s.pinHash = hashPin(sid, v); });
+    toast('비밀번호를 바꿨어요. 학생에게 알려 주세요.'); renderStuList();
+  },
+  async del(t) {
+    const sid = t.dataset.sid;
+    if (activeLoan(S, sid)) throw UE('우산을 빌려 간 상태라 삭제할 수 없어요. 먼저 반납 처리하세요.');
+    if (!(await confirmBox('학생 삭제', `${stuName(sid)}<br>등록 정보를 삭제할까요? (대여 기록은 남아요)`, '삭제', 'red'))) return;
+    await transact(st => { delete st.students[sid]; });
+    toast('삭제했어요.'); renderStuList();
+  },
+  async umb(t) {
+    const no = +t.dataset.umb, u = S.umbrellas.find(x => x.no === no);
+    if (!u) return;
+    if (u.status === 'out') {
+      const l = S.loans.find(x => x.id === u.loanId && !x.inAt);
+      const v = await modal(`${no}번 우산 (대여 중)`, l ? `${stuName(l.sid)}<br>대여 ${fmtDT(l.outAt)} · 기한 ${fmtLong(l.dueAt)}` : '대여 기록 없음',
+        [{ label: '닫기', value: null, cls: 'ghost' }, { label: '반납 처리', value: 'ret', cls: 'y' }]);
+      if (v === 'ret') await AA.ret(t);
+      return;
+    }
+    const v = await modal(`${no}번 우산 상태`, `지금: <b>${STATUS_LABEL[u.status]}</b>`,
+      [{ label: '보관 중', value: 'in', cls: 'ghost' }, { label: '분실', value: 'lost', cls: 'ghost' }, { label: '폐기', value: 'retired', cls: 'ghost' }, { label: '닫기', value: null }]);
+    if (!v || v === u.status) return;
+    await transact(st => { const x = st.umbrellas.find(y => y.no === no); if (!x || x.status === 'out') throw UE('그 사이 상태가 바뀌었어요.'); x.status = v; });
+    toast(`${no}번 → ${STATUS_LABEL[v]}`); renderAdmin();
+  },
+  async addUmb() {
+    const v = await promptBox('우산 추가', '몇 개를 추가할까요?', 'inputmode="numeric" maxlength="3"');
+    if (v == null) return;
+    const n = +v; if (!(n >= 1 && n <= 300)) throw UE('1~300 사이로 적어 주세요.');
+    const r = await transact(st => {
+      const start = Math.max(0, ...st.umbrellas.map(u => u.no)) + 1;
+      for (let i = 0; i < n; i++) st.umbrellas.push({ no: start + i, status: 'in' });
+      return [start, start + n - 1];
+    });
+    toast(`${r[0]}번~${r[1]}번 우산을 추가했어요. 번호 스티커를 붙여 주세요.`); renderAdmin();
+  },
+  inv() { invMode = true; invSet = new Set(); renderAdmin(); },
+  invCancel() { invMode = false; renderAdmin(); },
+  invTog(t) {
+    const no = +t.dataset.umb;
+    if (invSet.has(no)) invSet.delete(no); else invSet.add(no);
+    t.classList.toggle('check', invSet.has(no)); $('#inv_n').textContent = invSet.size;
+  },
+  async invDone() {
+    const missing = [], found = [], back = [];
+    for (const u of S.umbrellas) {
+      const here = invSet.has(u.no);
+      if (u.status === 'in' && !here) missing.push(u.no);
+      else if (u.status === 'out' && here) found.push(u);
+      else if (u.status === 'lost' && here) back.push(u.no);
+    }
+    if (!missing.length && !found.length && !back.length) {
+      await modal('재고 조사 결과', '기록과 실제 우산이 모두 일치해요!', [{ label: '확인', value: true, cls: 'y' }]);
+      invMode = false; renderAdmin(); return;
+    }
+    const foundTxt = found.map(u => { const l = S.loans.find(x => x.id === u.loanId && !x.inAt); return `${u.no}번${l ? ` (${stuName(l.sid)})` : ''}`; });
+    const html = (missing.length ? `<p><b>기록엔 있는데 없는 우산</b> → 분실로 표시<br>${missing.join(', ')}번</p>` : '') +
+      (found.length ? `<p><b>대여 중인데 꽂혀 있는 우산</b> → 반납 처리 (벌칙 없음)<br>${foundTxt.join('<br>')}</p>` : '') +
+      (back.length ? `<p><b>분실이었는데 돌아온 우산</b> → 보관 중으로<br>${back.join(', ')}번</p>` : '');
+    if (!(await confirmBox('재고 조사 결과', html, '적용하기'))) return;
+    await transact(st => {
+      for (const no of missing) { const u = st.umbrellas.find(x => x.no === no); if (u && u.status === 'in') u.status = 'lost'; }
+      for (const f of found) { const u = st.umbrellas.find(x => x.no === f.no); if (u && u.status === 'out') doReturn(st, f.no, { admin: true, waive: true, note: '재고조사에서 확인' }); }
+      for (const no of back) { const u = st.umbrellas.find(x => x.no === no); if (u && u.status === 'lost') u.status = 'in'; }
+    });
+    invMode = false; toast('재고 조사 결과를 반영했어요.'); renderAdmin();
+  },
+  async csvLate() {
+    const now = Date.now();
+    const rows = [['학년', '반', '번호', '이름', '우산번호', '대여일', '반납기한', '연체일수']];
+    activeLoans(S).filter(l => isLate(l, now)).sort((a, b) => a.sid.localeCompare(b.sid, undefined, { numeric: true }))
+      .forEach(l => { const s = S.students[l.sid] || {}; const [g, c, n] = l.sid.split('-'); rows.push([g, c, n, s.name, l.umb, fmtDT(l.outAt), fmtD(l.dueAt), overdueDays(l.dueAt, now, S.settings.skipWeekends)]); });
+    savedToast(await saveFile(`양심우산-연체자-${stamp()}.csv`, toCSV(rows), 'text/csv'), '연체자 명단');
+  },
+  async csvLoans() {
+    const rows = [['우산번호', '학년', '반', '번호', '이름', '대여일시', '반납기한', '반납일시', '연체일수', '제한일수', '비고']];
+    S.loans.slice().sort((a, b) => a.outAt - b.outAt).forEach(l => {
+      const s = S.students[l.sid] || {}; const [g, c, n] = l.sid.split('-');
+      rows.push([l.umb, g, c, n, s.name || '(삭제됨)', fmtDT(l.outAt), fmtD(l.dueAt), l.inAt ? fmtDT(l.inAt) : '대여 중', l.overdue || 0, l.penalty || 0,
+        [l.waived ? '벌칙 면제' : '', l.byAdmin ? '관리자 처리' : '', l.note || ''].filter(Boolean).join(' / ')]);
+    });
+    savedToast(await saveFile(`양심우산-대여기록-${stamp()}.csv`, toCSV(rows), 'text/csv'), '대여 기록');
+  },
+  async csvStu() {
+    const now = Date.now();
+    const rows = [['학년', '반', '번호', '이름', '등록일', '대여횟수', '연체횟수', '대여제한', '현재 대여 우산']];
+    Object.entries(S.students).sort((a, b) => a[1].grade - b[1].grade || a[1].cls - b[1].cls || a[1].num - b[1].num).forEach(([sid, s]) => {
+      const a = activeLoan(S, sid);
+      rows.push([s.grade, s.cls, s.num, s.name, fmtD(s.createdAt), s.borrowCount || 0, s.lateCount || 0, s.banUntil > now ? fmtD(s.banUntil) + '까지' : '', a ? a.umb + '번' : '']);
+    });
+    savedToast(await saveFile(`양심우산-학생명단-${stamp()}.csv`, toCSV(rows), 'text/csv'), '학생 명단');
+  },
+  async saveSet() {
+    const days = +$('#set_days').value, ppd = +$('#set_ppd').value, max = +$('#set_max').value, wk = $('#set_wk').checked;
+    if (!(days >= 0 && days <= 30)) throw UE('대여 기간은 0~30일이에요.');
+    if (!(ppd >= 0 && ppd <= 30)) throw UE('연체 1일당 제한은 0~30일이에요.');
+    if (!(max >= 0 && max <= 365)) throw UE('최대 제한은 0~365일이에요.');
+    await transact(st => { Object.assign(st.settings, { loanDays: days, penaltyPerDay: ppd, maxBanDays: max, skipWeekends: wk }); });
+    toast('규칙을 저장했어요. (이미 빌린 우산의 기한은 그대로예요)'); renderAdmin();
+  },
+  async savePw() {
+    const cur = $('#pw_cur').value, nw = $('#pw_new').value;
+    if (hashAdmin(cur) !== S.settings.adminHash) throw UE('현재 비밀번호가 맞지 않아요.');
+    if (nw.length < 4) throw UE('새 비밀번호는 4자 이상이어야 해요.');
+    if (nw !== $('#pw_new2').value) throw UE('새 비밀번호 확인이 달라요.');
+    await transact(st => { st.settings.adminHash = hashAdmin(nw); });
+    toast('관리자 비밀번호를 바꿨어요.'); renderAdmin();
+  },
+  async backup() { savedToast(await backupNow(), '백업 파일'); },
+  restore() { $('#imp_file').value = ''; $('#imp_file').click(); },
+  async newYear() {
+    const outN = summary(S).out, sN = Object.keys(S.students).length, lN = S.loans.length;
+    const desc = `학생 <b>${sN}명</b>과 대여 기록 <b>${lN}건</b>을 지워요.<br>우산과 설정은 그대로 남아요.` +
+      (outN ? `<br><br>아직 돌아오지 않은 우산 <b>${outN}개</b>는 <b>분실</b>로 바뀌어요.` : '');
+    if (!(await backupFirst('새 학년도 시작', desc, '-학년도마감'))) return;
+    if (!(await confirmBox('정말 지울까요?', `학생 ${sN}명 · 기록 ${lN}건을 지우고 새 학년도를 시작해요.`, '지우고 시작', 'red'))) return;
+    await transact(st => {
+      for (const u of st.umbrellas) if (u.status === 'out') { u.status = 'lost'; delete u.loanId; }
+      st.students = {}; st.loans = [];
+    });
+    toast('새 학년도를 시작했어요.'); renderAdmin();
+  },
+  async wipe() {
+    if (!(await backupFirst('전체 초기화', '우산·학생·기록·설정이 <b>모두</b> 지워져요.', '-전체초기화전'))) return;
+    const v = await promptBox('전체 초기화', '계속하려면 <b>초기화</b>라고 입력하세요.');
+    if (v == null) return;
+    if (v.trim() !== '초기화') throw UE('"초기화"라고 정확히 입력해야 해요.');
+    await transact(st => { for (const k of Object.keys(st)) delete st[k]; Object.assign(st, newState()); });
+    adminOK = false; show('setup');
+  }
+};
+
+/* ════════════════════════════════════════════════
+   이벤트 연결
+   ════════════════════════════════════════════════ */
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-go]');
+  if (go) { show(go.dataset.go); }
+});
+['pointerdown', 'keydown', 'input', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { lastAct = Date.now(); }, { capture: true, passive: true }));
+
+// 숫자칸: 숫자만 + 다 채우면 다음 칸으로
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (!el.matches || !el.matches('input[inputmode=numeric]')) return;
+  const v = el.value.replace(/\D/g, '');
+  if (v !== el.value) el.value = v;
+  if (el.classList.contains('adv') && el.maxLength > 0 && v.length >= el.maxLength && (e.inputType || '').startsWith('insert')) {
+    const scope = el.closest('.panel') || document;
+    const ins = $$('input.inp', scope).filter(x => x.offsetParent !== null);
+    const i = ins.indexOf(el);
+    if (i >= 0 && ins[i + 1]) ins[i + 1].focus();
+  }
+});
+// 화면 키패드: 숫자 버튼 / 칸 선택
+document.addEventListener('click', e => {
+  const key = e.target.closest && e.target.closest('.kp [data-k]');
+  if (key) { const scope = key.closest('[data-kpscope]'); if (scope) kpPress(scope, key.dataset.k); return; }
+  const f = e.target.closest && e.target.closest('label.f');
+  const kpf = e.target.classList && e.target.classList.contains('kpf') ? e.target : (f && $('.kpf', f));
+  if (kpf) { kpf.blur(); const scope = kpf.closest('[data-kpscope]'); if (scope) kpSetActive(scope, kpf); }
+});
+// 이름칸처럼 자판을 쓰는 칸을 누르면 키패드 선택 표시를 끈다
+document.addEventListener('focusin', e => {
+  const el = e.target;
+  if (el.tagName === 'INPUT' && !el.classList.contains('kpf')) { const scope = el.closest('[data-kpscope]'); if (scope) kpSetActive(scope, null); }
+});
+function activeKpScope() {
+  return $$('#' + current + ' [data-kpscope]').find(sc => sc.offsetParent !== null && sc._kpActive && sc._kpActive.offsetParent !== null) || null;
+}
+// 블루투스 키보드를 연결해도 쓸 수 있게 + Enter = 다음 칸/주 버튼 (한글 입력 중에는 무시)
+document.addEventListener('keydown', e => {
+  if (!$('#modal').hidden) {
+    if (e.key === 'Escape') closeModal(null);
+    else if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); const b = $$('#m_btns .btn.y'); (b[b.length - 1] || $$('#m_btns .btn').pop())?.click(); }
+    return;
+  }
+  const t = e.target, typing = t && t.tagName === 'INPUT' && !t.classList.contains('kpf');
+  if (!typing) {
+    const scope = activeKpScope();
+    if (scope) {
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); kpPress(scope, e.key); return; }
+      if (e.key === 'Backspace') { e.preventDefault(); kpPress(scope, 'back'); return; }
+      if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); kpPress(scope, 'next'); return; }
+    }
+  }
+  if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229 || t.tagName === 'BUTTON') return;
+  const ks = typing && t.closest('[data-kpscope]');
+  if (ks) { e.preventDefault(); kpNext(ks, t, true); return; }
+  const scope = t.closest && (t.closest('details') || t.closest('.panel'));
+  if (!scope) return;
+  const b = scope.querySelector('[data-enter]:not([hidden]):not(:disabled)');
+  if (b) { e.preventDefault(); b.click(); }
+});
+
+$('#su_go').onclick = e => busy(e.currentTarget, doSetup);
+$('#rg_go').onclick = e => busy(e.currentTarget, doRegister);
+$('#br_next').onclick = e => busy(e.currentTarget, borrowNext);
+$('#br_go').onclick = e => busy(e.currentTarget, borrowGo).then(() => { if (current === 'borrow') renderBorrowGrid(); });
+$('#br_grid').onclick = e => { const b = e.target.closest('[data-umb]'); if (!b || !flow.borrow) return; flow.borrow.sel = +b.dataset.umb; setMsg('br_msg2', ''); renderBorrowGrid(); };
+$('#rt_grid').onclick = e => { const b = e.target.closest('[data-umb]'); if (b) selectReturn(+b.dataset.umb); };
+$('#rt_find').onclick = e => busy(e.currentTarget, returnFind);
+$('#rt_go').onclick = e => busy(e.currentTarget, returnGo);
+$('#mn_go').onclick = e => busy(e.currentTarget, mineGo);
+$('#mn_out').addEventListener('click', e => { if (e.target.id === 'mn_del') busy(e.target, mineDelete); });
+$('#al_go').onclick = e => busy(e.currentTarget, adminLogin);
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(null); });
+
+$('#admin').addEventListener('click', async e => {
+  const t = e.target.closest('[data-tab],[data-act]');
+  if (!t || !adminOK) return;
+  if (t.dataset.tab) { adminTab = t.dataset.tab; invMode = false; renderAdmin(); return; }
+  const fn = AA[t.dataset.act]; if (!fn) return;
+  if (t.dataset.busy) return;
+  t.dataset.busy = '1';
+  try { await fn(t); }
+  catch (err) { if (err instanceof UserError) toast(err.message, 'bad'); else { console.error(err); toast('오류: ' + err.message, 'bad'); } }
+  finally { delete t.dataset.busy; }
+});
+$('#admin').addEventListener('input', e => { if (e.target.id === 'stu_q') { stuQuery = e.target.value; renderStuList(); } });
+$('#imp_file').addEventListener('change', async e => {
+  const file = e.target.files[0]; if (!file) return;
+  try {
+    const data = JSON.parse(await file.text());
+    if (!isValidState(data)) throw UE('양심우산 백업 파일이 아니에요.');
+    const ok = await confirmBox('백업 불러오기', `우산 ${data.umbrellas.length}개 · 학생 ${Object.keys(data.students).length}명 · 기록 ${data.loans.length}건<br><br>지금 데이터를 이 백업으로 <b>덮어써요</b>. 계속할까요?`, '덮어쓰기', 'red');
+    if (!ok) return;
+    await transact(st => { for (const k of Object.keys(st)) delete st[k]; Object.assign(st, normalize(clone(data))); });
+    toast('백업을 불러왔어요.'); renderAdmin();
+  } catch (err) { toast(err instanceof UserError ? err.message : '파일을 읽지 못했어요: ' + err.message, 'bad'); }
+});
+
+// 1초마다: 시계, 자동으로 처음 화면 돌아가기, 홈 새로고침
+setInterval(() => {
+  const idle = (Date.now() - lastAct) / 1000;
+  if (current === 'result') $('#r_count').textContent = `(${Math.max(0, Math.ceil(12 - idle))})`;
+  const limit = { home: Infinity, setup: Infinity, install: Infinity, admin: 180, result: 12 }[current] ?? 60;
+  if (idle > limit) show('home');
+  tickClock();
+  if (current === 'home' && Date.now() - lastRefresh > 15000) refreshHome();
+}, 1000);
+
+/* ════════════════════════════════════════════════
+   시작
+   ════════════════════════════════════════════════ */
+// 화면이 꺼지지 않게 (지원하는 iPadOS에서만. 설정 → 자동 잠금 '안 함'도 함께 해 두세요)
+let wakeHeld = false;
+async function keepAwake() {
+  if (wakeHeld || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    wakeHeld = true; lock.addEventListener('release', () => { wakeHeld = false; });
+  } catch (e) { /* 지원 안 함 */ }
+}
+document.addEventListener('visibilitychange', keepAwake);
+document.addEventListener('pointerdown', keepAwake, { passive: true });
+
+async function startApp() {
+  try {
+    const { state } = await Store.get();
+    if (!state || !state.settings || !state.settings.adminHash) { show('setup'); return; }
+    S = normalize(state);
+    show('home');
+  } catch (e) {
+    setBanner(e instanceof UserError ? e.message : '데이터를 읽지 못했어요: ' + e.message);
+  }
+}
+$('#in_skip').onclick = () => { try { sessionStorage.setItem('yangsim-try', '1'); } catch (e) { /* 무시 */ } startApp(); };
+
+/* ════════════════════════════════════════════════
+   시작
+   ════════════════════════════════════════════════ */
+(function boot() {
+  $$('.ico').forEach(e => { e.innerHTML = ICON; });
+  $$('[data-idf]').forEach(e => { e.outerHTML = idFieldsHTML(e.dataset.idf); });
+  $$('.kp').forEach(e => { e.innerHTML = KP_HTML; });
+  tickClock();
+  Store.init();
+  if (Store.mode === 'memory') setBanner('이 화면에서는 저장이 안 돼요. 앱을 닫으면 기록이 사라집니다. 개인정보 보호 브라우징을 끄고 홈 화면 앱으로 열어 주세요.');
+
+  // 오프라인 준비: 앱 파일을 기기에 저장해 두어 WiFi 없이도 열리게 한다
+  const secure = location.protocol === 'https:' || ['localhost', '127.0.0.1'].includes(location.hostname);
+  if ('serviceWorker' in navigator && secure) {
+    navigator.serviceWorker.register('./sw.js')
+      .then(() => navigator.serviceWorker.ready)
+      .then(() => { offlineReady = true; renderHome(); })
+      .catch(() => { /* 오프라인 준비 실패 */ });
+  }
+  // 저장 보호 요청 (홈 화면 앱이면 대개 허용됨)
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(v => { persisted = !!v; }).catch(() => {});
+  keepAwake();
+
+  let trying = false;
+  try { trying = sessionStorage.getItem('yangsim-try') === '1'; } catch (e) { /* 무시 */ }
+  if (!isStandalone() && !trying) { show('install'); return; }
+  startApp();
+})();
+</script>
+</body>
+</html>
