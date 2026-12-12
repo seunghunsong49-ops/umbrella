@@ -314,7 +314,7 @@ details.find .kp button{height:62px}
     <div class="home-btns">
       <div class="actions">
         <button class="big primary" id="h_borrow" data-go="borrow">우산 빌리기<span class="sub">학번 + 비밀번호</span></button>
-        <button class="big" data-go="return">우산 반납하기<span class="sub">우산 번호만 누르면 끝</span></button>
+        <button class="big" data-go="return">우산 반납하기<span class="sub">학번과 비밀번호로 반납</span></button>
       </div>
       <div class="minor">
         <button data-go="register">처음이에요 · 등록하기</button>
@@ -381,21 +381,27 @@ details.find .kp button{height:62px}
 <!-- ───────── 반납 ───────── -->
 <section id="return" class="screen">
   <button class="back" data-go="home">← 처음으로</button>
-  <div class="panel">
+  <div class="panel" id="rt_step1" data-kpscope>
     <h2>우산 반납하기</h2>
-    <p class="desc">돌려놓을 우산에 붙은 <b>번호</b>를 누르세요.</p>
-    <div class="grid" id="rt_grid"></div>
-    <details class="find" id="rt_details" data-kpscope>
-      <summary>우산 번호가 안 보여요 (학번으로 찾기)</summary>
-      <div class="fk">
-        <div class="fields"><div data-idf="rt"></div></div>
-        <div class="kp"></div>
-        <div class="act"><button class="btn ghost" id="rt_find" data-enter>내가 빌린 우산 찾기</button></div>
+    <p class="desc">빌린 사람의 학번과 비밀번호를 입력하세요.</p>
+    <div class="fk">
+      <div class="fields">
+        <div data-idf="rt"></div>
+        <label class="f"><span>비밀번호 (숫자 4자리)</span><input class="inp kpf" id="rt_pin" type="password" maxlength="4" readonly inputmode="none" tabindex="-1" autocomplete="off"></label>
       </div>
-    </details>
+      <div class="kp"></div>
+      <div class="act">
+        <div class="msg" id="rt_msg"></div>
+        <button class="btn y" id="rt_next" data-enter>다음</button>
+        <p class="note">비밀번호를 잊었거나 친구 우산을 대신 돌려줄 때는 관리 선생님께 말씀하세요.</p>
+      </div>
+    </div>
+  </div>
+  <div class="panel" id="rt_step2" hidden>
+    <h2 id="rt_hello"></h2>
     <div id="rt_info"></div>
-    <div class="msg" id="rt_msg"></div>
-    <button class="btn y" id="rt_go" hidden>반납하기</button>
+    <div class="msg" id="rt_msg2"></div>
+    <button class="btn y" id="rt_go" data-enter>반납하기</button>
   </div>
 </section>
 
@@ -888,9 +894,8 @@ const Screens = {
     $('#br_step1').hidden = false; $('#br_step2').hidden = true; kpReset('#borrow');
   },
   return() {
-    clearInputs('#return'); flow.ret = null;
-    $('#rt_details').open = false; $('#rt_info').innerHTML = ''; $('#rt_go').hidden = true;
-    renderReturnGrid(); reload().then(renderReturnGrid).catch(e => showErr('rt_msg', e));
+    clearInputs('#return'); flow.ret = null; $('#rt_info').innerHTML = '';
+    $('#rt_step1').hidden = false; $('#rt_step2').hidden = true; kpReset('#return');
   },
   mine() { clearInputs('#mine'); $('#mn_out').innerHTML = ''; flow.mine = null; kpReset('#mine'); },
   adminLogin() { clearInputs('#adminLogin'); focusFirst('#adminLogin'); },
@@ -1007,66 +1012,50 @@ async function borrowGo() {
 }
 
 /* ─── 반납 ─── */
-function renderReturnGrid() {
-  if (!S) return;
-  const now = Date.now(), loanOf = new Map(activeLoans(S).map(l => [l.umb, l]));
-  const outs = S.umbrellas.filter(u => u.status === 'out').sort((a, b) => a.no - b.no);
-  $('#rt_grid').innerHTML = outs.length
-    ? outs.map(u => {
-      const l = loanOf.get(u.no), late = l && overdueDays(l.dueAt, now, S.settings.skipWeekends) > 0;
-      const sel = flow.ret && flow.ret.no === u.no;
-      return `<button class="u ${late ? 's-late' : 's-out'}${sel ? ' sel' : ''}" data-umb="${u.no}">${u.no}</button>`;
-    }).join('')
-    : '<div class="empty" style="grid-column:1/-1">지금 빌려 간 우산이 없어요.</div>';
-}
-function selectReturn(no) {
-  const now = Date.now(), sk = S.settings.skipWeekends;
-  const u = S.umbrellas.find(x => x.no === no);
-  if (!u || u.status !== 'out') { setMsg('rt_msg', `${no}번 우산은 빌려 간 기록이 없어요.`); return; }
-  const l = S.loans.find(x => x.id === u.loanId && !x.inAt);
-  flow.ret = { no };
-  setMsg('rt_msg', '');
-  let html = `<div class="card"><div class="t">${no}번 우산</div>`;
-  if (l) {
-    const s = S.students[l.sid], od = overdueDays(l.dueAt, now, sk);
-    html += `<div>${sidLabel(l.sid)} ${esc(maskName(s ? s.name : ''))}</div>
+/* 빌린 학생 본인이 학번과 비밀번호를 넣어야 반납된다. (대신 돌려줄 때는 관리자 화면의 '반납 처리') */
+async function returnNext() {
+  try {
+    const id = readId('rt'), pin = readPin('rt_pin');
+    await reload();
+    const s = verify(S, id.sid, pin), l = activeLoan(S, id.sid);
+    if (!l) throw UE(`${s.name}님이 지금 빌린 우산이 없어요.`);
+    flow.ret = { sid: id.sid, pin, no: l.umb };
+    const now = Date.now(), sk = S.settings.skipWeekends, od = overdueDays(l.dueAt, now, sk);
+    let html = `<div class="card"><div class="t">${l.umb}번 우산</div>
       <dl><dt>빌린 날</dt><dd>${fmtD(l.outAt)}</dd><dt>반납 기한</dt><dd>${fmtLong(l.dueAt)}</dd></dl>`;
     if (od > 0) {
       const pen = penaltyFor(S, od);
       html += `<div class="warnbox">기한이 ${od}일 지났어요.${pen > 0 ? ` 반납하면 ${fmtLong(calcDue(now, pen, sk))}까지(${pen}일) 대여가 제한돼요.` : ''}</div>`;
     }
-  }
-  html += '</div>';
-  $('#rt_info').innerHTML = html;
-  const go = $('#rt_go'); go.hidden = false; go.textContent = `${no}번 우산 반납하기`;
-  renderReturnGrid();
-  go.scrollIntoView({ behavior: 'smooth', block: 'center' });
-}
-async function returnFind() {
-  try {
-    const id = readId('rt');
-    await reload();
-    const l = activeLoan(S, id.sid);
-    if (!l) throw UE(`${sidLabel(id.sid)} 학생이 빌린 우산이 없어요.`);
-    selectReturn(l.umb);
+    html += '</div>';
+    $('#rt_step1').hidden = true; $('#rt_step2').hidden = false;
+    $('#rt_hello').textContent = `${s.name}님, ${l.umb}번 우산을 반납할까요?`;
+    $('#rt_info').innerHTML = html;
+    $('#rt_go').textContent = `${l.umb}번 우산 반납하기`;
+    setMsg('rt_msg2', '');
+    $('#rt_pin').value = '';
+    $('#rt_go').focus({ preventScroll: true }); // 키보드 Enter로도 반납
   } catch (e) { showErr('rt_msg', e); }
 }
 async function returnGo() {
-  if (!flow.ret) return;
+  const f = flow.ret; if (!f) return;
   try {
-    const r = await transact(st => doReturn(st, flow.ret.no));
+    const r = await transact(st => {
+      verify(st, f.sid, f.pin);
+      const l = activeLoan(st, f.sid);
+      if (!l || l.umb !== f.no) throw UE('이미 반납된 우산이에요. 처음으로 돌아가 다시 확인해 주세요.');
+      return doReturn(st, l.umb);
+    });
+    flow.ret = null;
     if (r.pen > 0) {
-      result('warn', '반납 완료 (연체)', `<p><b>${flow.ret.no}번</b> 우산이 반납되었어요.</p>
+      result('warn', '반납 완료 (연체)', `<p><b>${f.no}번</b> 우산이 반납되었어요.</p>
         <p class="big-due">${r.od}일 연체로<br><b>${fmtLong(r.until)}</b>까지 대여 제한</p>
         <p class="small">다음에는 기한 안에 돌려주세요!</p>`);
     } else {
-      result('ok', '반납 완료! 고마워요', `<p><b>${flow.ret.no}번</b> 우산이 반납되었어요.</p>
+      result('ok', '반납 완료! 고마워요', `<p><b>${f.no}번</b> 우산이 반납되었어요.</p>
         <p class="small">다음 사람을 위해 우산을 접어서 꽂아 주세요.</p>`);
     }
-  } catch (e) {
-    showErr('rt_msg', e);
-    try { await reload(); renderReturnGrid(); } catch (_) { /* 무시 */ }
-  }
+  } catch (e) { showErr('rt_msg2', e); }
 }
 
 /* ─── 내 조회 ─── */
@@ -1491,8 +1480,7 @@ $('#rg_go').onclick = e => busy(e.currentTarget, doRegister);
 $('#br_next').onclick = e => busy(e.currentTarget, borrowNext);
 $('#br_go').onclick = e => busy(e.currentTarget, borrowGo).then(() => { if (current === 'borrow') renderBorrowGrid(); });
 $('#br_grid').onclick = e => { const b = e.target.closest('[data-umb]'); if (!b || !flow.borrow) return; flow.borrow.sel = +b.dataset.umb; setMsg('br_msg2', ''); renderBorrowGrid(); };
-$('#rt_grid').onclick = e => { const b = e.target.closest('[data-umb]'); if (b) selectReturn(+b.dataset.umb); };
-$('#rt_find').onclick = e => busy(e.currentTarget, returnFind);
+$('#rt_next').onclick = e => busy(e.currentTarget, returnNext);
 $('#rt_go').onclick = e => busy(e.currentTarget, returnGo);
 $('#mn_go').onclick = e => busy(e.currentTarget, mineGo);
 $('#mn_out').addEventListener('click', e => { if (e.target.id === 'mn_del') busy(e.target, mineDelete); });
